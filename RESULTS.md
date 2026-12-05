@@ -49,7 +49,7 @@ Other measurements:
    All 149 wrong non-null GSTINs (seller + buyer, both splits) fail the mod-36 checksum, so the deterministic check catches every one; none was a valid-but-different GSTIN.
 2. **Place of supply (47 %).** It returns state abbreviations (`"AP"`, `"KA"`) or the wrong code instead of the 2-digit GST code.
    This is domain knowledge that fine-tuning should teach.
-3. **Taxable total vs grand total (75 %).** It often copies the grand total into `taxable_total`.
+3. **Taxable total vs grand total (75 %).** In 2 of the 5 wrong cases I inspected it copied the grand total into `taxable_total`; the others were misreads.
 4. **Tax regime (CGST/SGST/IGST 58–87 %).** It sometimes fills CGST/SGST on inter-state invoices.
 5. Line items themselves are mostly right (item fields 93–97 %), but with 4–5 items per invoice one slip anywhere fails the item.
 
