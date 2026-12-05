@@ -1,0 +1,65 @@
+{
+ "seller_name": "Vinayaka Traders Private Limited",
+ "seller_gstin": "10UNRLH7891M1Z1",
+ "buyer_name": "Jai Banerjee Kirana Private Limited",
+ "buyer_gstin": "10XLILS3460O1ZF",
+ "invoice_number": "SFH/26-27/2725",
+ "invoice_date": "2026-04-19",
+ "place_of_supply": "10",
+ "items": [
+  {
+   "description": "Moong Dal Yellow",
+   "hsn": "0713",
+   "qty": 50,
+   "rate": 99.31,
+   "gst_rate": 5.0,
+   "taxable_value": 4965.5
+  },
+  {
+   "description": "Mobile Charger 20W",
+   "hsn": "851785",
+   "qty": 2,
+   "rate": 14568.16,
+   "gst_rate": 18.0,
+   "taxable_value": 29136.32
+  },
+  {
+   "description": "Namkeen Mixture 1kg",
+   "hsn": "190549",
+   "qty": 6,
+   "rate": 777.43,
+   "gst_rate": 18.0,
+   "taxable_value": 4664.58
+  },
+  {
+   "description": "Tea Dust CTC 1kg",
+   "hsn": "090264",
+   "qty": 24,
+   "rate": 497.82,
+   "gst_rate": 5.0,
+   "taxable_value": 11947.68
+  },
+  {
+   "description": "Rubber Chappal",
+   "hsn": "6403",
+   "qty": 20,
+   "rate": 392.0,
+   "gst_rate": 18.0,
+   "taxable_value": 7840.0
+  },
+  {
+   "description": "TMT Bar 12mm",
+   "hsn": "7214",
+   "qty": 10,
+   "rate": 91.65,
+   "gst_rate": 18.0,
+   "taxable_value": 916.5
+  }
+ ],
+ "taxable_total": 59470.58,
+ "cgst": 4253.0,
+ "sgst": 4253.0,
+ "igst": 0.0,
+ "round_off": 0.42,
+ "grand_total": 67977.0
+}

@@ -1,0 +1,49 @@
+{
+ "seller_name": "Laxmi Sales Corporation & Sons",
+ "seller_gstin": "29LKWCS0666G1ZU",
+ "buyer_name": "Bhat Enterprises",
+ "buyer_gstin": "10DAWFQ2065D2ZA",
+ "invoice_number": "GST-00995",
+ "invoice_date": "2024-01-20",
+ "place_of_supply": "10",
+ "items": [
+  {
+   "description": "Professional Fees - Audit",
+   "hsn": "998222",
+   "qty": 1,
+   "rate": 36204.53,
+   "gst_rate": 18.0,
+   "taxable_value": 36204.53
+  },
+  {
+   "description": "Restaurant Food Bill",
+   "hsn": "996331",
+   "qty": 6,
+   "rate": 147.0,
+   "gst_rate": 5.0,
+   "taxable_value": 882.0
+  },
+  {
+   "description": "Courier Charges",
+   "hsn": "996812",
+   "qty": 50,
+   "rate": 187.0,
+   "gst_rate": 18.0,
+   "taxable_value": 9350.0
+  },
+  {
+   "description": "Repair & Maintenance Service",
+   "hsn": "998719",
+   "qty": 2,
+   "rate": 2809.0,
+   "gst_rate": 18.0,
+   "taxable_value": 5618.0
+  }
+ ],
+ "taxable_total": 52054.53,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 9255.16,
+ "round_off": 0.31,
+ "grand_total": 61310.0
+}

@@ -1,0 +1,65 @@
+{
+ "seller_name": "Chauhan Textiles & Sons",
+ "seller_gstin": "29LZMPZ8026H2Z7",
+ "buyer_name": "Agarwal Industries & Co.",
+ "buyer_gstin": "29FKYFC3920N1ZY",
+ "invoice_number": "BILL-4226",
+ "invoice_date": "2019-04-05",
+ "place_of_supply": "29",
+ "items": [
+  {
+   "description": "Tax Filing Services",
+   "hsn": "998222",
+   "qty": 1,
+   "rate": 37322.94,
+   "gst_rate": 18.0,
+   "taxable_value": 37322.94
+  },
+  {
+   "description": "Sugar M-30",
+   "hsn": "170133",
+   "qty": 4,
+   "rate": 73.48,
+   "gst_rate": 5.0,
+   "taxable_value": 293.92
+  },
+  {
+   "description": "Mustard Oil 15 Ltr Tin",
+   "hsn": "1512",
+   "qty": 24,
+   "rate": 1544.0,
+   "gst_rate": 5.0,
+   "taxable_value": 37056.0
+  },
+  {
+   "description": "Rubber Chappal",
+   "hsn": "640333",
+   "qty": 50,
+   "rate": 2623.0,
+   "gst_rate": 18.0,
+   "taxable_value": 131150.0
+  },
+  {
+   "description": "Butter 500g",
+   "hsn": "0406",
+   "qty": 12,
+   "rate": 521.0,
+   "gst_rate": 12.0,
+   "taxable_value": 6252.0
+  },
+  {
+   "description": "Freight Charges",
+   "hsn": "996511",
+   "qty": 6,
+   "rate": 4618.0,
+   "gst_rate": 5.0,
+   "taxable_value": 27708.0
+  }
+ ],
+ "taxable_total": 239782.86,
+ "cgst": 17164.13,
+ "sgst": 17164.13,
+ "igst": 0.0,
+ "round_off": -0.12,
+ "grand_total": 274111.0
+}

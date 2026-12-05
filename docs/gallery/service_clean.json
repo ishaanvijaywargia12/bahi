@@ -1,0 +1,33 @@
+{
+ "seller_name": "Laxmi Distributors",
+ "seller_gstin": "01XTFCF0638L1Z5",
+ "buyer_name": "Cash",
+ "buyer_gstin": null,
+ "invoice_number": "BILL-1626",
+ "invoice_date": "2023-07-11",
+ "place_of_supply": "08",
+ "items": [
+  {
+   "description": "Website Maintenance (Monthly)",
+   "hsn": "998314",
+   "qty": 1.5,
+   "rate": 1782.37,
+   "gst_rate": 18.0,
+   "taxable_value": 2673.56
+  },
+  {
+   "description": "Courier Charges",
+   "hsn": "996812",
+   "qty": 12,
+   "rate": 767.81,
+   "gst_rate": 18.0,
+   "taxable_value": 9213.72
+  }
+ ],
+ "taxable_total": 11887.28,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 2139.71,
+ "round_off": 0.01,
+ "grand_total": 14027.0
+}

@@ -1,0 +1,33 @@
+{
+ "seller_name": "National Siddiqui Hardware",
+ "seller_gstin": "36SEXHG3961H1Z0",
+ "buyer_name": "Jain Medicals",
+ "buyer_gstin": "36CKKTR1681U2ZR",
+ "invoice_number": "TI/4492/23-24",
+ "invoice_date": "2023-12-21",
+ "place_of_supply": "36",
+ "items": [
+  {
+   "description": "Laptop 14\" i5 16GB",
+   "hsn": "8471",
+   "qty": 1,
+   "rate": 21180.09,
+   "gst_rate": 18.0,
+   "taxable_value": 21180.09
+  },
+  {
+   "description": "Moong Dal Yellow",
+   "hsn": "0713",
+   "qty": 2.5,
+   "rate": 141.0,
+   "gst_rate": 5.0,
+   "taxable_value": 352.5
+  }
+ ],
+ "taxable_total": 21532.59,
+ "cgst": 1915.02,
+ "sgst": 1915.02,
+ "igst": 0.0,
+ "round_off": 0.0,
+ "grand_total": 25362.63
+}

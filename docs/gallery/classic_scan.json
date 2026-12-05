@@ -1,0 +1,41 @@
+{
+ "seller_name": "Ambika Enterprises",
+ "seller_gstin": "08SWXFG5619W1Z8",
+ "buyer_name": "Cash",
+ "buyer_gstin": null,
+ "invoice_number": "SH/20-21/1315",
+ "invoice_date": "2020-10-28",
+ "place_of_supply": "08",
+ "items": [
+  {
+   "description": "Ghee 1 Ltr",
+   "hsn": "0406",
+   "qty": 1,
+   "rate": 497.0,
+   "gst_rate": 12.0,
+   "taxable_value": 497.0
+  },
+  {
+   "description": "Wall Putty 40kg",
+   "hsn": "3209",
+   "qty": 5,
+   "rate": 2178.91,
+   "gst_rate": 18.0,
+   "taxable_value": 10894.55
+  },
+  {
+   "description": "Transportation Charges",
+   "hsn": "996511",
+   "qty": 1,
+   "rate": 15006.68,
+   "gst_rate": 5.0,
+   "taxable_value": 15006.68
+  }
+ ],
+ "taxable_total": 26398.23,
+ "cgst": 1385.5,
+ "sgst": 1385.5,
+ "igst": 0.0,
+ "round_off": -0.23,
+ "grand_total": 29169.0
+}

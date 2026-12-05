@@ -1,0 +1,33 @@
+{
+ "seller_name": "Ghosh Textiles (India) Pvt. Ltd.",
+ "seller_gstin": "27YLSJY0243T1ZM",
+ "buyer_name": "Cash",
+ "buyer_gstin": null,
+ "invoice_number": "TI/3926/24-25",
+ "invoice_date": "2025-01-04",
+ "place_of_supply": "27",
+ "items": [
+  {
+   "description": "Chana Dal 1kg Pkt",
+   "hsn": "0713",
+   "qty": 0.5,
+   "rate": 158.43,
+   "gst_rate": 5.0,
+   "taxable_value": 79.22
+  },
+  {
+   "description": "Printed Books - Textbook",
+   "hsn": "4901",
+   "qty": 5,
+   "rate": 114.91,
+   "gst_rate": 0.0,
+   "taxable_value": 574.55
+  }
+ ],
+ "taxable_total": 653.77,
+ "cgst": 1.98,
+ "sgst": 1.98,
+ "igst": 0.0,
+ "round_off": 0.27,
+ "grand_total": 658.0
+}

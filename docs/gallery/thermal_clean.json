@@ -1,0 +1,57 @@
+{
+ "seller_name": "Banerjee Steel Centre",
+ "seller_gstin": "37IUKPB6617Y1ZE",
+ "buyer_name": "Global Menon Industries (India) Pvt. Ltd.",
+ "buyer_gstin": "37RKKFC1242L2ZB",
+ "invoice_number": "GST-04137",
+ "invoice_date": "2024-09-02",
+ "place_of_supply": "37",
+ "items": [
+  {
+   "description": "Two Wheeler Tyre 90/90",
+   "hsn": "40117142",
+   "qty": 10,
+   "rate": 2325.26,
+   "gst_rate": 28.0,
+   "taxable_value": 23252.6
+  },
+  {
+   "description": "Mustard Oil 15 Ltr Tin",
+   "hsn": "151260",
+   "qty": 12,
+   "rate": 2224.0,
+   "gst_rate": 5.0,
+   "taxable_value": 26688.0
+  },
+  {
+   "description": "Ladies Leggings",
+   "hsn": "6205",
+   "qty": 25,
+   "rate": 1190.42,
+   "gst_rate": 12.0,
+   "taxable_value": 29760.5
+  },
+  {
+   "description": "Sugar M-30",
+   "hsn": "170150",
+   "qty": 0.5,
+   "rate": 66.52,
+   "gst_rate": 5.0,
+   "taxable_value": 33.26
+  },
+  {
+   "description": "Cement OPC 53 Grade 50kg",
+   "hsn": "2523",
+   "qty": 10,
+   "rate": 395.0,
+   "gst_rate": 28.0,
+   "taxable_value": 3950.0
+  }
+ ],
+ "taxable_total": 83684.36,
+ "cgst": 6262.03,
+ "sgst": 6262.03,
+ "igst": 0.0,
+ "round_off": -0.42,
+ "grand_total": 96208.0
+}

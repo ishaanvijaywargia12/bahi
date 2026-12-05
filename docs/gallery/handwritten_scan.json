@@ -1,0 +1,57 @@
+{
+ "seller_name": "Laxmi Traders",
+ "seller_gstin": "07PNIFC8805H1Z7",
+ "buyer_name": "Annapurna Kumar Enterprises (India) Pvt. Ltd.",
+ "buyer_gstin": "19CJGBB5955R1Z8",
+ "invoice_number": "A221376",
+ "invoice_date": "2023-01-19",
+ "place_of_supply": "19",
+ "items": [
+  {
+   "description": "Website Maintenance (Monthly)",
+   "hsn": "998314",
+   "qty": 25,
+   "rate": 1221.0,
+   "gst_rate": 18.0,
+   "taxable_value": 30525.0
+  },
+  {
+   "description": "Courier Charges",
+   "hsn": "996812",
+   "qty": 2,
+   "rate": 472.69,
+   "gst_rate": 18.0,
+   "taxable_value": 945.38
+  },
+  {
+   "description": "Restaurant Food Bill",
+   "hsn": "996331",
+   "qty": 50,
+   "rate": 271.0,
+   "gst_rate": 5.0,
+   "taxable_value": 13550.0
+  },
+  {
+   "description": "Consultancy Charges",
+   "hsn": "998222",
+   "qty": 1,
+   "rate": 27821.93,
+   "gst_rate": 18.0,
+   "taxable_value": 27821.93
+  },
+  {
+   "description": "Room Rent",
+   "hsn": "996311",
+   "qty": 1,
+   "rate": 20979.0,
+   "gst_rate": 12.0,
+   "taxable_value": 20979.0
+  }
+ ],
+ "taxable_total": 93821.31,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 13867.6,
+ "round_off": 0.09,
+ "grand_total": 107689.0
+}

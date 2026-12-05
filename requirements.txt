@@ -1,0 +1,15 @@
+accelerate==1.16.0
+datasets==5.2.0
+fastapi==0.165.2
+huggingface-hub==2.6.0
+numpy==2.4.6
+openpyxl==3.1.5
+peft==0.22.0
+pillow==13.0.0
+pypdfium2==5.15.2
+pytest==9.2.0
+python-multipart==0.0.34
+torch==2.15.0
+torchvision==0.29.2
+transformers==5.26.0
+uvicorn==0.55.0

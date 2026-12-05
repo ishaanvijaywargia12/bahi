@@ -1,0 +1,25 @@
+{
+ "seller_name": "Global Siddiqui Medicals",
+ "seller_gstin": "20OKTFN2348T1ZL",
+ "buyer_name": "Mahalaxmi Menon Traders LLP",
+ "buyer_gstin": "01TQTBM2233H1ZA",
+ "invoice_number": "CA-3869",
+ "invoice_date": "2020-04-28",
+ "place_of_supply": "01",
+ "items": [
+  {
+   "description": "Printed Books - Textbook",
+   "hsn": "4901",
+   "qty": 6,
+   "rate": 93.0,
+   "gst_rate": 0.0,
+   "taxable_value": 558.0
+  }
+ ],
+ "taxable_total": 558.0,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 0.0,
+ "round_off": 0.0,
+ "grand_total": 558.0
+}

@@ -1,0 +1,41 @@
+{
+ "seller_name": "Pillai Associates (India) Pvt. Ltd.",
+ "seller_gstin": "23ZTOHN8801R3ZN",
+ "buyer_name": "Sunrise Paints (India) Pvt. Ltd.",
+ "buyer_gstin": "07XXZPR7814X2Z1",
+ "invoice_number": "MVC260652",
+ "invoice_date": "2026-06-17",
+ "place_of_supply": "07",
+ "items": [
+  {
+   "description": "Restaurant Food Bill",
+   "hsn": "996331",
+   "qty": 2,
+   "rate": 331.0,
+   "gst_rate": 5.0,
+   "taxable_value": 662.0
+  },
+  {
+   "description": "Software Development Services",
+   "hsn": "998314",
+   "qty": 12.5,
+   "rate": 3100.83,
+   "gst_rate": 18.0,
+   "taxable_value": 38760.38
+  },
+  {
+   "description": "Transportation Charges",
+   "hsn": "996511",
+   "qty": 2,
+   "rate": 1911.75,
+   "gst_rate": 5.0,
+   "taxable_value": 3823.5
+  }
+ ],
+ "taxable_total": 43245.88,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 7201.14,
+ "round_off": 0.0,
+ "grand_total": 50447.02
+}

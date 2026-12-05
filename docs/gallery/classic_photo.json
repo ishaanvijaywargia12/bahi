@@ -1,0 +1,49 @@
+{
+ "seller_name": "New Sales Corporation",
+ "seller_gstin": "20BHDCV7347L1ZQ",
+ "buyer_name": "Nair Electricals & Co.",
+ "buyer_gstin": "20VOATO5158K1Z7",
+ "invoice_number": "TI/1559/21-22",
+ "invoice_date": "2021-11-01",
+ "place_of_supply": "20",
+ "items": [
+  {
+   "description": "Sugar M-30",
+   "hsn": "1701",
+   "qty": 12.5,
+   "rate": 53.84,
+   "gst_rate": 5.0,
+   "taxable_value": 673.0
+  },
+  {
+   "description": "Emulsion Paint 20L",
+   "hsn": "320939",
+   "qty": 50,
+   "rate": 2711.51,
+   "gst_rate": 18.0,
+   "taxable_value": 135575.5
+  },
+  {
+   "description": "Non-Stick Tawa",
+   "hsn": "7323",
+   "qty": 2,
+   "rate": 1033.47,
+   "gst_rate": 12.0,
+   "taxable_value": 2066.94
+  },
+  {
+   "description": "Earphones Wired",
+   "hsn": "851728",
+   "qty": 1,
+   "rate": 12483.14,
+   "gst_rate": 18.0,
+   "taxable_value": 12483.14
+  }
+ ],
+ "taxable_total": 150798.58,
+ "cgst": 13466.12,
+ "sgst": 13466.12,
+ "igst": 0.0,
+ "round_off": 0.0,
+ "grand_total": 177730.82
+}

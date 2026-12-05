@@ -1,0 +1,49 @@
+{
+ "seller_name": "Jai Enterprises (India) Pvt. Ltd.",
+ "seller_gstin": "24HWVPG0045U1ZO",
+ "buyer_name": "Cash",
+ "buyer_gstin": null,
+ "invoice_number": "MG-0616",
+ "invoice_date": "2020-08-16",
+ "place_of_supply": "24",
+ "items": [
+  {
+   "description": "PPC Cement Bag",
+   "hsn": "2523",
+   "qty": 25,
+   "rate": 396.18,
+   "gst_rate": 28.0,
+   "taxable_value": 9904.5
+  },
+  {
+   "description": "Smartphone 128GB",
+   "hsn": "851721",
+   "qty": 2,
+   "rate": 28889.0,
+   "gst_rate": 18.0,
+   "taxable_value": 57778.0
+  },
+  {
+   "description": "Sugar M-30",
+   "hsn": "170116",
+   "qty": 50,
+   "rate": 50.51,
+   "gst_rate": 5.0,
+   "taxable_value": 2525.5
+  },
+  {
+   "description": "Moong Dal Yellow",
+   "hsn": "0713",
+   "qty": 1,
+   "rate": 144.0,
+   "gst_rate": 5.0,
+   "taxable_value": 144.0
+  }
+ ],
+ "taxable_total": 70352.0,
+ "cgst": 6653.39,
+ "sgst": 6653.39,
+ "igst": 0.0,
+ "round_off": 0.0,
+ "grand_total": 83658.78
+}

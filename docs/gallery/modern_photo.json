@@ -1,0 +1,49 @@
+{
+ "seller_name": "Vinayaka Traders",
+ "seller_gstin": "23LMIHI0945U2ZO",
+ "buyer_name": "Sri Textiles & Sons",
+ "buyer_gstin": "36ZEQTR8598L1Z8",
+ "invoice_number": "TI/1659/24-25",
+ "invoice_date": "2024-07-18",
+ "place_of_supply": "36",
+ "items": [
+  {
+   "description": "Catering Services",
+   "hsn": "996331",
+   "qty": 2,
+   "rate": 122.0,
+   "gst_rate": 5.0,
+   "taxable_value": 244.0
+  },
+  {
+   "description": "Banquet Hall Booking",
+   "hsn": "996311",
+   "qty": 1,
+   "rate": 17664.27,
+   "gst_rate": 12.0,
+   "taxable_value": 17664.27
+  },
+  {
+   "description": "Software Development Services",
+   "hsn": "998314",
+   "qty": 5,
+   "rate": 2034.0,
+   "gst_rate": 18.0,
+   "taxable_value": 10170.0
+  },
+  {
+   "description": "Courier Charges",
+   "hsn": "996812",
+   "qty": 25,
+   "rate": 913.0,
+   "gst_rate": 18.0,
+   "taxable_value": 22825.0
+  }
+ ],
+ "taxable_total": 50903.27,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 8071.01,
+ "round_off": -0.28,
+ "grand_total": 58974.0
+}

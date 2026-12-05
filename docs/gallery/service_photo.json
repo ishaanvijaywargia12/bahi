@@ -1,0 +1,41 @@
+{
+ "seller_name": "Annapurna Shah Services LLP",
+ "seller_gstin": "29WCPJE8666Z2ZM",
+ "buyer_name": null,
+ "buyer_gstin": null,
+ "invoice_number": "INV/2026-27/2255",
+ "invoice_date": "2026-10-31",
+ "place_of_supply": "29",
+ "items": [
+  {
+   "description": "AMC Charges - AC",
+   "hsn": "998719",
+   "qty": 1,
+   "rate": 5021.99,
+   "gst_rate": 18.0,
+   "taxable_value": 5021.99
+  },
+  {
+   "description": "Tax Filing Services",
+   "hsn": "998222",
+   "qty": 2,
+   "rate": 10442.81,
+   "gst_rate": 18.0,
+   "taxable_value": 20885.62
+  },
+  {
+   "description": "Transportation Charges",
+   "hsn": "996511",
+   "qty": 1,
+   "rate": 17994.33,
+   "gst_rate": 5.0,
+   "taxable_value": 17994.33
+  }
+ ],
+ "taxable_total": 43901.94,
+ "cgst": 2781.54,
+ "sgst": 2781.54,
+ "igst": 0.0,
+ "round_off": -0.02,
+ "grand_total": 49465.0
+}

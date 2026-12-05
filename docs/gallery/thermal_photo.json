@@ -1,0 +1,41 @@
+{
+ "seller_name": "Saini General Stores & Co.",
+ "seller_gstin": "20PSAFQ1838I2Z4",
+ "buyer_name": "Sri Industries",
+ "buyer_gstin": "32HPZJY4392Y2Z4",
+ "invoice_number": "BVR-2870",
+ "invoice_date": "2020-10-24",
+ "place_of_supply": "32",
+ "items": [
+  {
+   "description": "Sports Shoes",
+   "hsn": "6403",
+   "qty": 2,
+   "rate": 1850.0,
+   "gst_rate": 18.0,
+   "taxable_value": 3700.0
+  },
+  {
+   "description": "Jaggery Powder 1kg",
+   "hsn": "1701",
+   "qty": 12.5,
+   "rate": 59.02,
+   "gst_rate": 5.0,
+   "taxable_value": 737.75
+  },
+  {
+   "description": "Binding Wire 18G",
+   "hsn": "721455",
+   "qty": 3,
+   "rate": 94.0,
+   "gst_rate": 18.0,
+   "taxable_value": 282.0
+  }
+ ],
+ "taxable_total": 4719.75,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 753.65,
+ "round_off": -0.4,
+ "grand_total": 5473.0
+}

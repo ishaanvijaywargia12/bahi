@@ -1,0 +1,9 @@
+[project]
+name = "bahi"
+version = "0.1.0"
+description = "Offline GST invoice reader: a fine-tuned, quantized vision-language model on a Mac"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

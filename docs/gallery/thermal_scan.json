@@ -1,0 +1,49 @@
+{
+ "seller_name": "Balaji Mukherjee Medicals & Sons",
+ "seller_gstin": "33SIPLA6593M1ZH",
+ "buyer_name": "Cash",
+ "buyer_gstin": null,
+ "invoice_number": "H-1308",
+ "invoice_date": "2023-10-27",
+ "place_of_supply": "33",
+ "items": [
+  {
+   "description": "Binding Wire 18G",
+   "hsn": "7214",
+   "qty": 20,
+   "rate": 68.46,
+   "gst_rate": 18.0,
+   "taxable_value": 1369.2
+  },
+  {
+   "description": "Onion",
+   "hsn": "07031615",
+   "qty": 1.5,
+   "rate": 42.77,
+   "gst_rate": 0.0,
+   "taxable_value": 64.16
+  },
+  {
+   "description": "Air Conditioner 1.5 Ton",
+   "hsn": "8415",
+   "qty": 1,
+   "rate": 40076.0,
+   "gst_rate": 28.0,
+   "taxable_value": 40076.0
+  },
+  {
+   "description": "Rubber Chappal",
+   "hsn": "6403",
+   "qty": 2,
+   "rate": 1839.0,
+   "gst_rate": 18.0,
+   "taxable_value": 3678.0
+  }
+ ],
+ "taxable_total": 45187.36,
+ "cgst": 6064.89,
+ "sgst": 6064.89,
+ "igst": 0.0,
+ "round_off": 0.0,
+ "grand_total": 57317.14
+}

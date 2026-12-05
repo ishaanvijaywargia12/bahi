@@ -1,0 +1,57 @@
+{
+ "seller_name": "Krishna Patil Computers Pvt Ltd",
+ "seller_gstin": "27YEGPQ8173K1Z6",
+ "buyer_name": null,
+ "buyer_gstin": null,
+ "invoice_number": "GST-01693",
+ "invoice_date": "2021-01-31",
+ "place_of_supply": "27",
+ "items": [
+  {
+   "description": "Wall Putty 40kg",
+   "hsn": "320917",
+   "qty": 1,
+   "rate": 6209.67,
+   "gst_rate": 18.0,
+   "taxable_value": 6209.67
+  },
+  {
+   "description": "Cotton Kurta",
+   "hsn": "5208",
+   "qty": 3,
+   "rate": 717.16,
+   "gst_rate": 5.0,
+   "taxable_value": 2151.48
+  },
+  {
+   "description": "Moong Dal Yellow",
+   "hsn": "0713",
+   "qty": 2,
+   "rate": 173.0,
+   "gst_rate": 5.0,
+   "taxable_value": 346.0
+  },
+  {
+   "description": "Bathing Soap 100g x 4",
+   "hsn": "3401",
+   "qty": 25,
+   "rate": 381.19,
+   "gst_rate": 18.0,
+   "taxable_value": 9529.75
+  },
+  {
+   "description": "Milk Full Cream 1L",
+   "hsn": "0401",
+   "qty": 3,
+   "rate": 59.0,
+   "gst_rate": 0.0,
+   "taxable_value": 177.0
+  }
+ ],
+ "taxable_total": 18413.9,
+ "cgst": 1478.98,
+ "sgst": 1478.98,
+ "igst": 0.0,
+ "round_off": 0.14,
+ "grand_total": 21372.0
+}
