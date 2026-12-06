@@ -2,6 +2,7 @@
 
     python scripts/evaluate.py --name base --split test --n 100
     python scripts/evaluate.py --name lora --adapter runs/lora/best --split test
+    python scripts/evaluate.py --name q4 --gguf models/gguf/bahi-lora-r16-Q4_K_M.gguf --split test   # llama.cpp
 
 Writes runs/eval/<name>/<split>/predictions.jsonl (resumable: finished ids are skipped)
 and metrics.json (field metrics + latency + GST-check pass rate + failure examples).
@@ -34,6 +35,8 @@ def main() -> None:
     ap.add_argument("--model", default=None)
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--max-pixels", type=int, default=None)
+    ap.add_argument("--gguf", default=None, help="GGUF language model: run through llama.cpp instead of PyTorch")
+    ap.add_argument("--mmproj", default="models/gguf/mmproj-bahi-F16.gguf")
     a = ap.parse_args()
 
     from bahi import model as M
@@ -54,29 +57,50 @@ def main() -> None:
                 done[r["id"]] = r
 
     todo = [r for r in rows if r["id"] not in done]
-    if todo:
+    if todo and a.gguf:
+        from bahi.gguf_runtime import LlamaServer
+
+        with LlamaServer(a.gguf, a.mmproj, max_pixels=max_pixels, log=out_dir / "llama-server.log") as srv:
+            print(f"llama-server ready in {srv.load_seconds:.1f}s; {len(todo)} to run, {len(done)} cached", flush=True)
+            peak = run_all(todo, done, pred_path, a, lambda img: srv.extract(img), srv.footprint_gb)
+    elif todo:
         t0 = time.time()
         model, processor = M.load(a.model or M.BASE_MODEL, a.adapter)
         print(f"loaded in {time.time() - t0:.1f}s; {len(todo)} to run, {len(done)} cached", flush=True)
-        with pred_path.open("a") as f:
-            for k, r in enumerate(todo, 1):
-                img = Image.open(Path(a.data) / a.split / r["image"])
-                ex = M.extract(model, processor, img, max_pixels=max_pixels)
-                rec = {"id": r["id"], "text": ex.text, "pred": ex.parsed, "seconds": ex.seconds,
-                       "prompt_tokens": ex.prompt_tokens, "new_tokens": ex.new_tokens}
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                f.flush()
-                done[r["id"]] = rec
-                print(f"[{k}/{len(todo)}] {r['id']} {ex.seconds:.1f}s parsed={ex.parsed is not None}", flush=True)
-        try:
-            import torch
-            peak = torch.mps.driver_allocated_memory() / 1e9
-        except Exception:
-            peak = None
+        import torch
+
+        peak = run_all(todo, done, pred_path, a,
+                       lambda img: M.extract(model, processor, img, max_pixels=max_pixels),
+                       lambda: torch.mps.driver_allocated_memory() / 1e9)
     else:  # re-scoring cached predictions: keep the memory figure from the run that produced them
         old = out_dir / "metrics.json"
         peak = json.loads(old.read_text()).get("peak_mps_gb_this_process") if old.exists() else None
+    score(rows, done, out_dir, a, max_pixels, peak)
 
+
+def run_all(todo, done, pred_path, a, extract, mem_gb) -> float | None:
+    """Run extraction over `todo`, appending each prediction as soon as it is done (so a crash loses one invoice)."""
+    peak = None
+    with pred_path.open("a") as f:
+        for k, r in enumerate(todo, 1):
+            img = Image.open(Path(a.data) / a.split / r["image"])
+            ex = extract(img)
+            rec = {"id": r["id"], "text": ex.text, "pred": ex.parsed, "seconds": ex.seconds,
+                   "prompt_tokens": ex.prompt_tokens, "new_tokens": ex.new_tokens}
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+            done[r["id"]] = rec
+            print(f"[{k}/{len(todo)}] {r['id']} {ex.seconds:.1f}s parsed={ex.parsed is not None}", flush=True)
+            if k % 10 == 1 or k == len(todo):  # sampling memory is cheap for MPS, ~1 s for `footprint`
+                try:
+                    m = mem_gb()
+                    peak = m if peak is None or (m and m > peak) else peak
+                except Exception:
+                    pass
+    return peak
+
+
+def score(rows, done, out_dir, a, max_pixels, peak) -> None:
     scorer = Scorer()
     by_template: dict[str, Scorer] = {}
     failures, check_pass = [], 0
@@ -94,7 +118,7 @@ def main() -> None:
     toks = [done[r["id"]]["new_tokens"] for r in rows]
     summary = scorer.summary()
     summary.update({
-        "name": a.name, "split": a.split, "adapter": a.adapter, "max_pixels": max_pixels,
+        "name": a.name, "split": a.split, "adapter": a.adapter, "gguf": a.gguf, "max_pixels": max_pixels,
         "passes_all_gst_checks": check_pass / len(rows),
         "latency_s": {"mean": statistics.mean(secs), "median": statistics.median(secs), "max": max(secs)},
         "decode_tokens_per_s": sum(toks) / sum(secs),

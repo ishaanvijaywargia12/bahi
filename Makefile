@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: test data gallery baseline train eval-lora
+.PHONY: test data gallery baseline train eval-lora quantize eval-quant
 test:            ## unit tests
 	$(PY) -m pytest -q
 data:            ## synthetic dataset -> data/synth (resumable)
@@ -18,3 +18,10 @@ eval-lora:       ## fine-tuned model on the same held-out sets as the baseline
 	$(PY) scripts/evaluate.py --name lora-r16 --adapter runs/lora-r16/best --split test_unseen --n 50
 	$(PY) scripts/compare.py --split test base lora-r16
 	$(PY) scripts/compare.py --split test_unseen base lora-r16
+quantize:        ## merge LoRA -> GGUF bf16 -> Q8_0 / Q4_K_M (builds llama.cpp into third_party/ if needed)
+	bash scripts/quantize.sh
+eval-quant:      ## quantized models through llama.cpp on the same held-out sets
+	for q in BF16 Q8_0 Q4_K_M; do \
+	  $(PY) scripts/evaluate.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test --n 100 && \
+	  $(PY) scripts/evaluate.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test_unseen --n 50; \
+	done

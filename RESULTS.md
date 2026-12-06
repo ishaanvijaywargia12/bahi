@@ -153,3 +153,81 @@ an Ollama `llama-server` (7 GB) and the Docker VM (~1.2 GB resident) running alo
 **an un-merged PEFT adapter costs ~30 % decode speed; merging it removes that cost** (no extra matmuls). M4 therefore
 merges before quantizing, and the base vs fine-tuned vs quantized latency table will be re-measured on an idle machine.
 Accuracy numbers are unaffected: greedy decoding is deterministic regardless of speed.
+
+## M4: Merge + quantize (llama.cpp GGUF), measured 2026-12-06
+
+Pipeline (`make quantize`, about 2 minutes once llama.cpp is built):
+1. `scripts/merge.py`: fold the LoRA adapter into the bf16 weights (`merge_and_unload`, 21 s on the CPU).
+2. `convert_hf_to_gguf.py`: language model → GGUF BF16; vision encoder + projector → a separate f16 `mmproj` file.
+3. `llama-quantize`: BF16 → Q8_0 and Q4_K_M. Only the language model is quantized. **The vision encoder stays f16**:
+   it is 0.82 GB, and it does the reading that the GSTIN errors come from.
+
+llama.cpp is pinned to release `b13024`, built with Metal into `third_party/` (cmake from pip in `.venv`;
+nothing is installed system-wide). Inference goes through `bahi/gguf_runtime.py`: a `llama-server` bound to 127.0.0.1,
+with the same `fit_pixels` resize, the same 1 024-visual-token budget, the same prompt and greedy decoding as the PyTorch
+path. Check: on the first two test invoices, the Q8_0 model produced *character-identical* output to the PyTorch LoRA model,
+from the same 1 184 prompt tokens.
+
+### Accuracy (same 100 `test` + 50 `test_unseen` invoices; `make eval-quant`)
+
+| Metric | base | LoRA (PyTorch bf16) | LoRA GGUF BF16 | **Q8_0** | **Q4_K_M** |
+|---|---|---|---|---|---|
+| Whole-invoice accuracy, `test` | 0.03 | 0.69 | 0.68 | **0.67** | **0.64** |
+| Whole-invoice accuracy, `test_unseen` | 0.04 | 0.70 | 0.70 | **0.68** | **0.66** |
+| Line-item F1, `test` / `test_unseen` | 0.764 / 0.913 | 0.984 / 0.974 | 0.988 / 0.974 | 0.988 / 0.974 | 0.976 / 0.950 |
+| Mean header/total exact match, `test` / `test_unseen` | 0.793 / 0.743 | 0.975 / 0.978 | 0.976 / 0.978 | 0.975 / 0.975 | 0.975 / 0.972 |
+| Passes all GST checks, `test` / `test_unseen` | 0.05 / 0.06 | 0.76 / 0.76 | 0.76 / 0.74 | 0.75 / 0.70 | 0.72 / 0.72 |
+| JSON parse failures | 0.00 / 0.02 | 0 | 0 | 0 | 0 |
+
+**Paired view: how many invoices change relative to the PyTorch LoRA model**
+
+| vs LoRA (PyTorch) | identical output text | right → wrong | wrong → right |
+|---|---|---|---|
+| GGUF BF16, `test` / `test_unseen` | 91 / 47 | 3 / 1 | 2 / 1 |
+| Q8_0 | 89 / 45 | 4 / 2 | 2 / 1 |
+| Q4_K_M | 70 / 40 | 11 / 3 | 6 / 1 |
+
+How to read this: the **unquantized** BF16 GGUF already differs on 9 % of invoices, because llama.cpp's Metal kernels round
+differently from PyTorch's and greedy decoding amplifies tiny differences. That is the runtime noise floor (±1–3 invoices).
+**Q8_0 is within that noise. Q4_K_M costs a real but small ~4–5 points** of whole-invoice accuracy (net −5 on `test`,
+−2 on `test_unseen`). Its extra errors are mostly single-character GSTIN misreads (7 of the 11 lost `test` invoices) plus
+two line-item slips.
+
+**Every wrong GSTIN from Q8_0 (36) and Q4_K_M (37) still fails the mod-36 checksum; none is valid-but-different.** So
+quantization adds errors only of the kind the M5 check-and-re-ask is built to catch.
+
+### Bug found: llama-server's prompt cache grew memory without bound
+The first eval logged ~10 GB for llama-server against 1.9 GB in the smoke test. The cause is llama-server's default
+8 GiB host-RAM prompt cache (`--cache-ram`): footprint grew 1.71 → 1.94 → 2.13 → 2.29 → 2.46 → 2.62 GB over 6 invoices.
+Each invoice is a fresh prompt, so the cache is never reused here. With `--cache-ram 0` it stayed flat at 1.78 GB.
+Fixed in `bahi/gguf_runtime.py` with a test. Accuracy is unaffected, and memory figures below are from after the fix.
+
+### Speed, memory, size (`python scripts/latency.py --n 10`, all five back to back, 2026-12-06 16:41–16:47)
+
+The same 10 `test` invoices for every variant, one untimed warm-up each. The machine was quieter than during the M3 eval:
+memory free went from 39 % to 82 % during the run, and the base model ran at its original 54 tok/s. Raw:
+`runs/latency/latency.json`.
+
+| Variant | s / page | decode tok/s | memory (GB) | on disk (GB) | load (s) |
+|---|---|---|---|---|---|
+| base (PyTorch MPS, bf16) | 10.1 | 53.7 | 5.35 | 4.26 | 9.0 |
+| LoRA merged (PyTorch MPS, bf16) | 7.3 | 54.2 | 5.40 | 4.26 | 3.9 |
+| LoRA GGUF BF16 (llama.cpp Metal) | 6.4 | 62.3 | 5.65 | 4.27 | 6.1 |
+| **LoRA GGUF Q8_0** | **4.6** | **86.8** | **3.81** | **2.65** | 1.0 |
+| **LoRA GGUF Q4_K_M** | **3.6** | **109.2** | **3.04** | **1.93** | 1.0 |
+
+- *Memory* is the macOS physical footprint of the process doing inference (Activity Monitor's "Memory"), the same
+  measure for both runtimes. llama.cpp's figures are with weights fully loaded (`--load-mode none`). With its default
+  memory-mapping, the footprint reads ~1.8 GB for every variant, because mapped file pages aren't counted, which would
+  flatter it unfairly.
+- *On disk* for GGUF = language model + the 0.82 GB f16 vision file.
+- **Base vs merged LoRA, both PyTorch:** the same decode speed (54 tok/s), but LoRA is 28 % faster per page because it
+  writes shorter answers: 397 vs 542 tokens on average, since it learned the compact output format.
+- **Q4_K_M vs the fine-tuned PyTorch model: 2.0× faster per page, 56 % of the memory, 45 % of the disk,
+  for −5 / −4 points of whole-invoice accuracy.** Q8_0: 1.6× faster, 71 % of the memory, −2 / −2 points.
+- n = 10 for latency. One machine and one sitting, so treat differences under ~10 % as noise.
+
+### Decision for the app (M6)
+**Q8_0 is the default.** Its accuracy is within runtime noise of the full model, at 4.6 s/page and 3.8 GB. Q4_K_M is the
+"low-memory" option for 8 GB Macs. The M5 check-and-re-ask matters more for Q4, since all of its extra errors are
+checksum-detectable GSTIN misreads.

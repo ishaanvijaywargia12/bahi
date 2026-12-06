@@ -7,3 +7,4 @@ runs/
 models/
 *.gguf
 .DS_Store
+third_party/

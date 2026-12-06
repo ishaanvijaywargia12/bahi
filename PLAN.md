@@ -70,6 +70,10 @@ Licences were checked on the Hugging Face model cards and `LICENSE` files on 202
   - One epoch was enough: validation loss flattened from step 250 (0.0039) to 375 (0.0038), so no second epoch was run.
   - An **un-merged** PEFT adapter costs ~30 % decode speed at inference. Merging (`merge_and_unload`) removes it, so M4
     merges before quantizing.
+- **M4 decisions (measured 2026-12-06):** llama.cpp GGUF rather than MLX, because it is the path the plan named and it
+  worked first time (Qwen3-VL supported in release b13024). Only the language model is quantized; the vision encoder stays
+  f16. Q8_0 is the app default (within noise of bf16, 1.6× faster); Q4_K_M is the low-memory option (−5 points, 2× faster).
+  llama-server needs `--cache-ram 0`, or its prompt cache grows memory ~170 MB per invoice.
 - **Output format:** one compact JSON object with a fixed key order (schema in `bahi/schema.py`). Dates as `YYYY-MM-DD`,
   place of supply as the 2-digit GST state code, money as numbers with 2 decimals.
 
