@@ -1,0 +1,22 @@
+{
+ "name": "lora-r16",
+ "data": "data/synth",
+ "epochs": 1.0,
+ "max_steps": 0,
+ "lr": 0.0002,
+ "warmup": 20,
+ "accum": 8,
+ "rank": 16,
+ "alpha": 32,
+ "dropout": 0.05,
+ "max_pixels": 1048576,
+ "save_every": 25,
+ "val_every": 50,
+ "val_n": 40,
+ "seed": 0,
+ "probe": false,
+ "no_grad_ckpt": false,
+ "total_steps": 375,
+ "trainable_params": 17432576,
+ "base_model": "Qwen/Qwen3-VL-2B-Instruct"
+}

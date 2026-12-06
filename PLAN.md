@@ -56,6 +56,20 @@ Licences were checked on the Hugging Face model cards and `LICENSE` files on 202
 - **Image resolution capped** (`max_pixels`) so an A4 page becomes ~1 000 visual tokens. Chosen from the baseline's latency/accuracy trade-off.
 - **Resumable runs:** checkpoint every N steps (LoRA weights + optimizer + RNG + step), `--resume` picks up the latest.
   Loss curves go to `runs/<name>/log.jsonl` and a PNG; wall-clock per run is recorded in `RESULTS.md`.
+- **What was measured when setting this up (2026-12-06), and the decisions it forced:**
+  - PyTorch/MPS training is practical, so **no MLX fallback is needed**: ~2.2–3 s per invoice (forward + backward,
+    ~1 400–1 700 tokens), 17.4 M trainable parameters (0.81 % of 2.1 B).
+  - **Gradient checkpointing is required.** Without it, activations push the 24 GB machine into swap and 3 steps
+    took more than 10 minutes.
+  - **The MPS caching allocator grows without bound** when every sample has a different sequence length
+    (14 → 20 GB in 7 steps, then 10× slower steps from swapping). Calling `torch.mps.empty_cache()` after each micro-step keeps
+    memory flat at ~5.2 GB between steps for about a 1–2 % speed cost. Allocator watermarks are also capped (0.9 / 0.7).
+  - Other apps matter on a 24 GB unified-memory Mac. When the Docker VM (~8 GB) was busy, steps went from ~20 s to ~50 s.
+  - Resume was tested by killing the real run after the step-25 checkpoint. It continued from step 25 with the same data order and LR;
+    the redone step's loss differed by < 1 % because the GPU-side dropout RNG wasn't saved. It is saved now.
+  - One epoch was enough: validation loss flattened from step 250 (0.0039) to 375 (0.0038), so no second epoch was run.
+  - An **un-merged** PEFT adapter costs ~30 % decode speed at inference. Merging (`merge_and_unload`) removes it, so M4
+    merges before quantizing.
 - **Output format:** one compact JSON object with a fixed key order (schema in `bahi/schema.py`). Dates as `YYYY-MM-DD`,
   place of supply as the 2-digit GST state code, money as numbers with 2 decimals.
 
