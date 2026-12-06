@@ -38,6 +38,11 @@ def check_gstins(inv: dict) -> list[CheckResult]:
     if inv.get("buyer_gstin"):  # B2C invoices legitimately have no buyer GSTIN
         why = gstin.explain(inv.get("buyer_gstin"))
         out.append(CheckResult("buyer_gstin", why is None, ["buyer_gstin"], f"Buyer GSTIN {why}" if why else ""))
+        # Seller and buyer are different registrations on a tax invoice. Found in M5: when re-asked for a seller GSTIN
+        # that failed its checksum, the model once copied the buyer's (valid) GSTIN, which no other check catches.
+        same = (inv.get("seller_gstin") or "").upper() == inv["buyer_gstin"].upper()
+        out.append(CheckResult("gstins_distinct", not same, ["seller_gstin", "buyer_gstin"],
+                               "Seller and buyer have the same GSTIN" if same else ""))
     return out
 
 

@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: test data gallery baseline train eval-lora quantize eval-quant
+.PHONY: test data gallery baseline train eval-lora quantize eval-quant review
 test:            ## unit tests
 	$(PY) -m pytest -q
 data:            ## synthetic dataset -> data/synth (resumable)
@@ -24,4 +24,9 @@ eval-quant:      ## quantized models through llama.cpp on the same held-out sets
 	for q in BF16 Q8_0 Q4_K_M; do \
 	  $(PY) scripts/evaluate.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test --n 100 && \
 	  $(PY) scripts/evaluate.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test_unseen --n 50; \
+	done
+review:          ## check -> one constrained re-ask -> flag, on the quantized models' cached first answers
+	for q in Q8_0 Q4_K_M; do \
+	  $(PY) scripts/eval_review.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test --n 100 --variant mask && \
+	  $(PY) scripts/eval_review.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test_unseen --n 50 --variant mask; \
 	done

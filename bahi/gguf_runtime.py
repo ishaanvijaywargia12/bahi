@@ -41,9 +41,9 @@ def image_data_url(img: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def build_request(img: Image.Image, prompt: str, max_new_tokens: int) -> dict:
+def build_request(img: Image.Image, prompt: str, max_new_tokens: int, json_schema: dict | None = None) -> dict:
     """Same message shape as bahi.model.build_messages: one user turn, image first, then the prompt."""
-    return {
+    req = {
         "messages": [{"role": "user", "content": [
             {"type": "image_url", "image_url": {"url": image_data_url(img)}},
             {"type": "text", "text": prompt},
@@ -52,6 +52,9 @@ def build_request(img: Image.Image, prompt: str, max_new_tokens: int) -> dict:
         "max_tokens": max_new_tokens,
         "cache_prompt": False,  # every invoice pays the full prompt cost, as in the PyTorch path
     }
+    if json_schema is not None:  # grammar-constrained decoding: the output can only be JSON of this shape
+        req["json_schema"] = json_schema
+    return req
 
 
 def footprint_gb(pid: int) -> float | None:
@@ -116,9 +119,10 @@ class LlamaServer:
     def footprint_gb(self) -> float | None:
         return footprint_gb(self.proc.pid)
 
-    def extract(self, image: Image.Image, *, prompt: str = PROMPT, max_new_tokens: int = 1200) -> Extraction:
+    def extract(self, image: Image.Image, *, prompt: str = PROMPT, max_new_tokens: int = 1200,
+                json_schema: dict | None = None) -> Extraction:
         img = fit_pixels(image, self.max_pixels)
-        body = json.dumps(build_request(img, prompt, max_new_tokens)).encode()
+        body = json.dumps(build_request(img, prompt, max_new_tokens, json_schema)).encode()
         req = urllib.request.Request(self.url + "/v1/chat/completions", data=body,
                                      headers={"Content-Type": "application/json"})
         t0 = time.perf_counter()

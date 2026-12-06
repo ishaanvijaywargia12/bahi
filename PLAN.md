@@ -139,6 +139,11 @@ Failure examples (image + predicted vs true JSON) are saved for every model.
 A failed check triggers **one** re-ask that shows the model its previous answer and the failed rule, constrained to
 re-emit only the affected fields. If it still fails, the field is highlighted for the user. Checks never silently "fix" values.
 
+*As built (M5, choices made on `val`):* the re-asked values are masked as `"?"` in the shown answer (showing them made the
+model repeat itself: 0 fixes in 21 re-asks), the output is grammar-constrained by a JSON schema on llama.cpp, re-asked
+values are kept only if fewer checks fail, and a changed value that only weak checks cover (place of supply, date, names,
+invoice number) stays flagged. Added rule: seller GSTIN ≠ buyer GSTIN.
+
 ## 8. Non-goals (for now)
 
 - Multi-page invoices (first page only, noted as a limitation).

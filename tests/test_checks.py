@@ -79,3 +79,12 @@ def test_checks_do_not_mutate():
     checks.run_all(inv, today=TODAY)
     before["grand_total"] = "abc"
     assert inv == before
+
+
+def test_seller_and_buyer_gstin_must_differ():
+    import random as _r
+    from bahi.synth.content import make_invoice
+    inv = next(c.gt for c in (make_invoice(_r.Random(i)) for i in range(50)) if c.gt["buyer_gstin"])
+    assert not checks.failures(inv, date(2026, 12, 6))
+    same = dict(inv, seller_gstin=inv["buyer_gstin"])
+    assert "gstins_distinct" in [c.name for c in checks.failures(same, date(2026, 12, 6))]

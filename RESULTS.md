@@ -231,3 +231,77 @@ memory free went from 39 % to 82 % during the run, and the base model ran at its
 **Q8_0 is the default.** Its accuracy is within runtime noise of the full model, at 4.6 s/page and 3.8 GB. Q4_K_M is the
 "low-memory" option for 8 GB Macs. The M5 check-and-re-ask matters more for Q4, since all of its extra errors are
 checksum-detectable GSTIN misreads.
+
+## M5: Check → one constrained re-ask → flag, measured 2026-12-06
+
+`bahi/review.py`:
+1. Run the GST checks on the model's first answer.
+2. If any check fails, re-ask **once**, for only the fields the failed checks implicate (any `items[i]` → the whole item list).
+   The re-ask shows the previous answer and the failed rules in plain words, plus a format hint for GSTINs and state codes.
+   llama.cpp **constrains the output with a JSON schema** (grammar-based decoding): exactly those keys, GSTINs matching
+   `^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$`, state code `^[0-9]{2}$`, date `YYYY-MM-DD`, HSN 4–8 digits.
+3. Keep the re-asked values only if fewer checks fail. A changed value that no strong check can confirm (place of supply,
+   date, names, invoice number) stays flagged anyway.
+4. Everything still failing is flagged field by field with the reason. Values are never changed by code: every value
+   shown is one the model read from the image.
+
+Evaluation (`scripts/eval_review.py`): first answers are the cached greedy predictions from M4, and only invoices that
+fail a check go back to the model. Besides accuracy, it measures what matters for trusting the output:
+**silent errors** (wrong, but nothing flagged: the user would accept them unchecked), **false alarms** (right, but flagged),
+and **accuracy of unflagged invoices** (what the user can accept without looking).
+
+### Design choices were made on `val`, then frozen
+
+| Choice (Q8_0, `val`, n = 100) | whole-invoice acc after | fixed / broken | silent errors | false alarms |
+|---|---|---|---|---|
+| no re-ask (checks + flags only) | 0.75 | – | 0.04 | 0.00 |
+| re-ask showing the previous values | 0.75 | 0 / 0 | 0.05 | 0.00 |
+| re-ask with the failed values masked as `"?"` | 0.79 | 4 / 0 | 0.06 | 0.00 |
+| + keep weakly-checked changed values flagged (**chosen**) | **0.79** | **4 / 0** | **0.04** | **0.00** |
+
+- **Showing the previous values fixed nothing**: in 21 re-asks the model mostly repeated its earlier answer.
+  Masking them makes it actually re-read.
+- So on `val` the re-ask's value is accuracy (+4 invoices fixed, none broken), not fewer silent errors: checks alone
+  already leave only 4 % unflagged-wrong, and the chosen policy keeps it there.
+- **Masking had a cost**: 2 of 6 accepted re-asks swapped a flagged wrong place of supply for an unflagged wrong one
+  (`20` → `29`, true `08`). The tax-regime check knows intra- vs inter-state, not *which* state, so for an IGST invoice
+  any other code passes. Hence rule 3.
+
+### Results on `test` and `test_unseen` (policy frozen before these runs)
+
+| | Q8_0 `test` | Q8_0 `test_unseen` | Q4_K_M `test` | Q4_K_M `test_unseen` |
+|---|---|---|---|---|
+| Whole-invoice accuracy, first answer | 0.67 | 0.68 | 0.64 | 0.66 |
+| **Whole-invoice accuracy after re-ask** | **0.72** | **0.72** | **0.74** | **0.66** |
+| Invoices fixed / broken by the re-ask | 5 / 0 | 2 / 0 | 10 / 0 | 0 / 0 |
+| Invoices re-asked | 25 % | 30 % | 28 % | 28 % |
+| Invoices flagged for review | 20 % | 22 % | 17 % | 26 % |
+| **False alarms** (right but flagged) | **0** | **0** | **0** | **0** |
+| **Silent errors** (wrong, no flag) | 8 % | 6 % | 9 % | 8 % |
+| **Accuracy of unflagged invoices** | **0.90** | **0.92** | **0.89** | **0.89** |
+| Share of wrong fields that are flagged | 0.70 | 0.69 | 0.64 | 0.71 |
+| Added time per invoice (average over all) | 0.36 s | 0.55 s | 0.45 s | 0.50 s |
+
+So with Q8_0 the app shows about 1 invoice in 5 with highlighted fields, never cries wolf, and about 9 in 10 of the rest
+are entirely right. The re-ask costs ~2 s when it runs, and under 0.6 s per invoice on average.
+Q4_K_M + re-ask (0.74) matches or beats Q8_0 + re-ask on `test` (0.72) but not on the unseen layout (0.66 vs 0.72).
+With n = 100/50 that is within noise, so **Q8_0 stays the default**.
+
+### What still gets through unflagged (Q8_0, all 11 silent errors on both splits inspected)
+
+| Cause | Count | Why no check catches it |
+|---|---|---|
+| `buyer_name` "Cash" ↔ null | 5 | The generator labelling bug from M3: a placeholder word that is also a label value. Not a model error. |
+| `invoice_number` misread (`VT/`→`VTI/`, dropped `1`, dropped `/`) | 3 | Free text; nothing to check it against. |
+| HSN digit swap (`998719`→`996719`, `996331`→`998331`) | 2 | Both are valid SAC codes; checking the code against the item description is possible future work. |
+| Rate `22269`→`22260` | 1 | 0.04 % off, inside the item-maths tolerance (0.5 %) that allows for printed rounded rates. |
+| **Seller GSTIN replaced by the buyer's GSTIN on re-ask** | 1 | Valid checksum. **Fixed after this run** (see below). |
+
+### A check added after the test run (reported separately; its effect is not measured on unseen data)
+In `test_unseen_00025` the seller GSTIN failed its checksum by one character. With the old value masked, the re-ask
+copied the **buyer's** GSTIN, which is valid, so the answer was accepted and became an unflagged error. On a tax invoice
+the seller and buyer are different registrations, so `checks.py` now has a `gstins_distinct` rule. Re-running with it:
+`val` is unchanged (so it would not have changed the design), and Q8_0 `test_unseen` goes from 6 % to 4 % silent errors
+(0.92 → 0.95 unflagged accuracy). Nothing else changes. The table above shows the numbers from before this fix, since
+the fix was found by looking at `test`.
+Raw: `runs/review/<model>-mask{,-before-distinct-check}/<split>/`.
