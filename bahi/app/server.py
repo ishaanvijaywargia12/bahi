@@ -36,8 +36,9 @@ class Edit(BaseModel):
     reviewed: bool | None = None
 
 
-def create_app(engine: Engine, model_label: str = "") -> FastAPI:
-    app = FastAPI(title="Bahi", docs_url=None, redoc_url=None, openapi_url=None)
+def hardened_app(title: str) -> FastAPI:
+    """A FastAPI app with the localhost safeguards described above (shared with the redaction tool)."""
+    app = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
     @app.middleware("http")
@@ -48,6 +49,12 @@ def create_app(engine: Engine, model_label: str = "") -> FastAPI:
         resp.headers["Cache-Control"] = "no-store"  # invoice data should not sit in the browser cache
         resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp
+
+    return app
+
+
+def create_app(engine: Engine, model_label: str = "") -> FastAPI:
+    app = hardened_app("Bahi")
 
     def doc_or_404(doc_id: str):
         doc = engine.get(doc_id)

@@ -44,6 +44,8 @@ def main() -> None:
     max_pixels = a.max_pixels or M.DEFAULT_MAX_PIXELS
     rows = [json.loads(l) for l in (Path(a.data) / a.split / "labels.jsonl").read_text().splitlines() if l.strip()]
     rows.sort(key=lambda r: r["id"])
+    if not rows:
+        raise SystemExit(f"No labelled invoices in {Path(a.data) / a.split}/labels.jsonl")
     if a.n:
         rows = rows[: a.n]
     out_dir = Path("runs/eval") / a.name / a.split
@@ -106,8 +108,9 @@ def score(rows, done, out_dir, a, max_pixels, peak) -> None:
     failures, check_pass = [], 0
     for r in rows:
         p = done[r["id"]]
-        detail = scorer.add(p["pred"], r["target"])
-        by_template.setdefault(f'{r["template"]}/{r["capture"]}', Scorer()).add(p["pred"], r["target"])
+        ign = r.get("ignore", ())
+        detail = scorer.add(p["pred"], r["target"], ign)
+        by_template.setdefault(f'{r["template"]}/{r["capture"]}', Scorer()).add(p["pred"], r["target"], ign)
         if p["pred"] is not None and not checks.failures(p["pred"], today=date(2100, 1, 1)):
             check_pass += 1
         if not detail["whole_correct"] and len(failures) < 15:

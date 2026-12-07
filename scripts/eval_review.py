@@ -40,10 +40,14 @@ def main() -> None:
     ap.add_argument("--data", default="data/synth")
     ap.add_argument("--n", type=int, default=0)
     ap.add_argument("--variant", choices=["show", "mask"], default="show")
+    ap.add_argument("--today", default=TODAY.isoformat(), help="date for the 'not in the future' check")
     a = ap.parse_args()
 
     rows = sorted((json.loads(l) for l in open(Path(a.data) / a.split / "labels.jsonl")), key=lambda r: r["id"])
     rows = rows[: a.n] if a.n else rows
+    if not rows:
+        raise SystemExit(f"No labelled invoices in {Path(a.data) / a.split}/labels.jsonl")
+    today = date.fromisoformat(a.today)
     first = {p["id"]: p for p in map(json.loads, open(Path("runs/eval") / a.name / a.split / "predictions.jsonl"))}
     missing = [r["id"] for r in rows if r["id"] not in first]
     assert not missing, f"{len(missing)} first answers missing: run scripts/evaluate.py first"
@@ -61,7 +65,7 @@ def main() -> None:
             ex = lambda im, pr, sc: srv.extract(im, prompt=pr, json_schema=sc)  # noqa: E731
             for k, r in enumerate(todo, 1):
                 img = Image.open(Path(a.data) / a.split / r["image"])
-                d = {"id": r["id"], **to_dict(review(img, first[r["id"]]["pred"], ex, today=TODAY, mask=a.variant == "mask"))}
+                d = {"id": r["id"], **to_dict(review(img, first[r["id"]]["pred"], ex, today=today, mask=a.variant == "mask"))}
                 f.write(json.dumps(d, ensure_ascii=False) + "\n")
                 f.flush()
                 done[r["id"]] = d
@@ -77,8 +81,9 @@ def main() -> None:
     examples = []
     for r in rows:
         d, t = done[r["id"]], r["target"]
-        a_first = s_first.add(first[r["id"]]["pred"], t)
-        a_final = s_final.add(d["pred"], t)
+        ign = r.get("ignore", ())
+        a_first = s_first.add(first[r["id"]]["pred"], t, ign)
+        a_final = s_final.add(d["pred"], t, ign)
         reasked += bool(d["reasked"])
         accepted += d["accepted"]
         fixed += (not a_first["whole_correct"]) and a_final["whole_correct"]
@@ -110,7 +115,7 @@ def main() -> None:
         "silent_error_rate": silent / n,  # wrong and not flagged
         "false_alarm_rate": false_alarm / n,  # right but flagged
         "accuracy_of_unflagged": sum(1 for r in rows if not done[r["id"]]["flags"]
-                                     and Scorer().add(done[r["id"]]["pred"], r["target"])["whole_correct"])
+                                     and Scorer().add(done[r["id"]]["pred"], r["target"], r.get("ignore", ()))["whole_correct"])
                                  / max(1, n - flagged),
         "wrong_fields_flagged_recall": flagged_wrong / max(1, wrong_fields),
         "flagged_fields_precision": flagged_fields_wrong / max(1, flagged_fields),

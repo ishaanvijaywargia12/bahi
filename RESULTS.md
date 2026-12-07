@@ -372,3 +372,32 @@ Problems found and fixed during that check:
 - Cleanup was exercised for real only partly. Deleting leftover page images at the next start was checked: 1 image
   left by a stopped app was gone after restart. Stopping a llama-server orphaned by `kill -9` of the app is covered
   only by the unit test of the pid check; the full kill → restart sequence wasn't run.
+
+## M7: Real-photo test set: tooling built 2026-12-07, **no real invoices measured yet**
+
+There are **no real-photo numbers**. The tools to make and score a real set exist and are tested. No real bills have
+been added, so every number in this file is still on synthetic invoices. [REPORT.md](REPORT.md) is the final write-up.
+
+- `make redact`: local redaction page on http://127.0.0.1:8001 (same localhost safeguards as the app).
+  - *Replace* boxes print a fake value over business names, GSTINs (checksum-valid, real state code kept) and invoice
+    numbers, so those fields stay scorable.
+  - *Black* boxes cover everything else. A blacked-out model field is excluded from scoring for that invoice
+    (`ignore`; `Scorer.add(..., ignore=)`).
+  - Saves only the redacted PNG, rebuilt from pixels so no EXIF survives. The original is never written.
+- `make real-labels`: builds `data/real/real/labels.jsonl` from drafts marked done. It refuses any business name, GSTIN
+  or invoice number that wasn't replaced or blacked out, and warns on labels that fail a GST check.
+- `make eval-real`: Q8_0 first pass plus check → re-ask → flag, with the same metrics as M3–M5. Output goes to
+  `runs/eval/gguf-Q8_0/real/` and `runs/review/gguf-Q8_0-mask/real/`. The review uses today's date for the
+  "not in the future" check.
+- `data/real/` is git-ignored. A test asserts that no module outside `bahi/tools/` mentions it, so training can't read it.
+
+**Checked:**
+- 16 tests in `tests/test_redact.py`: black boxes remove every original pixel; no EXIF in the saved PNG; fake GSTINs
+  are valid and keep the state; the label guard refuses an unredacted name; only done, clean drafts are built; ignored
+  fields are skipped in scoring; API header/Host guards. Full suite: 442 passed.
+- Browser, with a generated test page: draw → replace name and GSTIN with fakes → black the phone → preview → save.
+- Dry run of the scoring path on 5 *synthetic* stand-ins with the real Q8_0 model, to check the plumbing (one field
+  ignored: n = 4 for that field, 5 for the others). The outputs were deleted. This is not a result.
+
+**What I expect on real bills (a prediction, not a measurement):** lower accuracy than on synthetic. Handwriting,
+thermal-paper fading, stamps, folds and unfamiliar layouts aren't in the generator.

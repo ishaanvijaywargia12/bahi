@@ -16,7 +16,7 @@ header field, every total and every item (with no extra or missing items) to be 
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Any
+from typing import Any, Iterable
 
 from bahi.schema import (HEADER_FIELDS, ITEM_FIELDS, MONEY_FIELDS, TOTAL_FIELDS, norm_code, norm_date, norm_num,
                          norm_state, norm_str)
@@ -96,14 +96,17 @@ class Scorer:
             c["fn"] += 1
         return ok
 
-    def add(self, pred: dict | None, true: dict) -> dict[str, Any]:
-        """Score one invoice. Returns per-invoice detail (useful for failure examples)."""
+    def add(self, pred: dict | None, true: dict, ignore: Iterable[str] = ()) -> dict[str, Any]:
+        """Score one invoice. Returns per-invoice detail (useful for failure examples).
+        `ignore`: header/total fields left out for this invoice (real photos where the value was blacked out)."""
         self.n_inv += 1
         if pred is None:
             self.n_parse_fail += 1
             pred = {}
         wrong = []
         for f in HEADER_FIELDS + TOTAL_FIELDS:
+            if f in ignore:
+                continue
             if not self._count(f, pred.get(f), true.get(f)):
                 wrong.append(f)
         pi = [x for x in (pred.get("items") or []) if isinstance(x, dict)]

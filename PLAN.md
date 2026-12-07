@@ -107,7 +107,7 @@ are only touched for final numbers.
 | M4 | Merge + quantize (GGUF Q4_K_M / Q8_0 via llama.cpp; MLX 4-bit as alternative) | `make quantize` | size, latency/page, accuracy before vs after |
 | M5 | Deterministic checks + constrained re-ask loop | `make test` | failed check → one re-ask → flagged field |
 | M6 | Local web app (FastAPI on localhost): drop images/PDFs, review, edit, export CSV/XLSX (GSTR-1 B2B-style) | `make app` | end-to-end demo works offline |
-| M7 | Real-photo test set tooling (redaction), final report | `make eval-real` | numbers on real bills if the user adds them |
+| M7 | Real-photo test set tooling (redaction), final report | `make eval-real` | numbers on real bills if the user adds them. *As built:* `make redact` / `make real-labels` / `make eval-real`, REPORT.md; no real bills yet |
 
 ## 6. Measurements to collect (only report what was actually measured)
 

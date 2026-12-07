@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bahi: redact a real invoice</title>
+<style>
+  body { font: 14px/1.4 -apple-system, system-ui, sans-serif; margin: 0; color: #222; background: #faf7f2; }
+  header { padding: 10px 16px; background: #8b1e1e; color: #fff; }
+  header b { font-size: 16px; }
+  main { display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 16px; }
+  #stage { position: relative; border: 1px solid #ccc; background: #fff; min-height: 300px; }
+  #stage img { display: block; max-width: 100%; user-select: none; -webkit-user-drag: none; }
+  .box { position: absolute; border: 2px solid #c00; background: rgba(200,0,0,.15); pointer-events: none; }
+  .box.replace { border-color: #06c; background: rgba(0,100,200,.15); }
+  .box span { position: absolute; top: -18px; left: 0; font-size: 11px; background: #fff; padding: 0 3px; }
+  aside section { background: #fff; border: 1px solid #ddd; padding: 10px; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 20px 70px 1fr; gap: 4px; margin: 6px 0; align-items: center; }
+  .row .text { grid-column: 2 / 4; display: flex; gap: 4px; }
+  .row input[type=text] { flex: 1; }
+  button { cursor: pointer; }
+  .help { color: #555; font-size: 13px; }
+  #msg { white-space: pre-wrap; }
+  .err { color: #b00; }
+  .ok { color: #070; }
+</style>
+</head>
+<body>
+<header><b>Bahi · redact a real invoice</b> &nbsp; runs on this computer only; the original photo is never saved</header>
+<main>
+  <div>
+    <p><input type="file" id="file" accept="image/*,.pdf"> <span class="help">Then drag on the page to draw a box.</span></p>
+    <div id="stage"><img id="img" alt=""></div>
+  </div>
+  <aside>
+    <section class="help">
+      Cover every business name, GSTIN, invoice number, address, phone, bank detail, signature and QR code.<br>
+      <b>Replace</b> (blue) prints a fake value over a field the model reads, so it can still be scored.
+      For a GSTIN, type its first two digits (state code) and press <i>fake</i>: the fake keeps the state so the
+      tax checks still hold. Box only the value, not its printed label ("GSTIN:").<br>
+      <b>Black</b> (red) is for everything else.
+    </section>
+    <section>
+      <b>Boxes</b>
+      <div id="boxes"></div>
+    </section>
+    <section>
+      <label>Id <input type="text" id="docid" placeholder="e.g. r001" size="10"></label>
+      <label>Capture <select id="capture"><option>photo</option><option>scan</option></select></label>
+      <p><button id="preview">Preview</button> <button id="save">Save redacted</button>
+         <button id="back" hidden>Back to boxes</button></p>
+      <div id="msg"></div>
+    </section>
+    <section class="help" id="saved"></section>
+  </aside>
+</main>
+<script>
+"use strict";
+let file = null, natural = [0, 0], boxes = [], drag = null, info = {fields: [], all_fields: []};
+const $ = (id) => document.getElementById(id);
+const img = $("img"), stage = $("stage");
+
+function say(text, cls) { $("msg").textContent = text; $("msg").className = cls || ""; }
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({"X-Bahi": "1"}, opts.headers || {});
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    let d = r.statusText;
+    try { d = (await r.json()).detail; } catch (e) {}
+    throw new Error(d);
+  }
+  return r;
+}
+
+async function loadInfo() {
+  info = await (await api("/api/info")).json();
+  $("saved").textContent = info.saved.length ? `Saved so far (${info.out}): ${info.saved.join(", ")}` : `Saves to ${info.out}/`;
+  if (!$("docid").value) $("docid").value = "r" + String(info.saved.length + 1).padStart(3, "0");
+}
+
+$("file").addEventListener("change", async () => {
+  file = $("file").files[0];
+  if (!file) return;
+  boxes = []; drawBoxes();
+  // Render through the server (handles PDF and phone rotation) with no boxes, so coordinates match what is saved.
+  await showPreview([]);
+  $("back").hidden = true;
+});
+
+async function showPreview(bx) {
+  const fd = new FormData();
+  fd.append("file", file); fd.append("filename", file.name); fd.append("boxes", JSON.stringify(bx));
+  try {
+    const blob = await (await api("/api/preview", {method: "POST", body: fd})).blob();
+    const url = URL.createObjectURL(blob);
+    await new Promise((ok) => { img.onload = ok; img.src = url; });
+    natural = [img.naturalWidth, img.naturalHeight];
+    say("");
+  } catch (e) { say(e.message, "err"); }
+}
+
+function scale() { return img.naturalWidth ? img.clientWidth / img.naturalWidth : 1; }
+
+stage.addEventListener("mousedown", (e) => {
+  if (!file || !$("back").hidden) return;
+  const r = img.getBoundingClientRect();
+  drag = {x0: e.clientX - r.left, y0: e.clientY - r.top, el: document.createElement("div")};
+  drag.el.className = "box"; stage.appendChild(drag.el);
+  e.preventDefault();
+});
+window.addEventListener("mousemove", (e) => {
+  if (!drag) return;
+  const r = img.getBoundingClientRect();
+  const x = Math.max(0, Math.min(e.clientX - r.left, r.width)), y = Math.max(0, Math.min(e.clientY - r.top, r.height));
+  Object.assign(drag, {x1: x, y1: y});
+  Object.assign(drag.el.style, {left: Math.min(drag.x0, x) + "px", top: Math.min(drag.y0, y) + "px",
+    width: Math.abs(x - drag.x0) + "px", height: Math.abs(y - drag.y0) + "px"});
+});
+window.addEventListener("mouseup", () => {
+  if (!drag) return;
+  drag.el.remove();
+  const s = scale(), d = drag; drag = null;
+  if (d.x1 === undefined || Math.abs(d.x1 - d.x0) < 4 || Math.abs(d.y1 - d.y0) < 4) return;
+  boxes.push({x: Math.round(Math.min(d.x0, d.x1) / s), y: Math.round(Math.min(d.y0, d.y1) / s),
+    w: Math.round(Math.abs(d.x1 - d.x0) / s), h: Math.round(Math.abs(d.y1 - d.y0) / s),
+    mode: "black", field: "", text: ""});
+  drawBoxes();
+});
+window.addEventListener("resize", drawBoxes);
+
+function drawBoxes() {
+  stage.querySelectorAll(".box").forEach((el) => el.remove());
+  const s = scale(), list = $("boxes");
+  list.textContent = "";
+  boxes.forEach((b, i) => {
+    if ($("back").hidden) {
+      const el = document.createElement("div");
+      el.className = "box " + b.mode;
+      Object.assign(el.style, {left: b.x * s + "px", top: b.y * s + "px", width: b.w * s + "px", height: b.h * s + "px"});
+      const tag = document.createElement("span"); tag.textContent = `${i + 1} ${b.field || ""}`; el.appendChild(tag);
+      stage.appendChild(el);
+    }
+    const row = document.createElement("div"); row.className = "row";
+    const n = document.createElement("b"); n.textContent = i + 1;
+    const mode = document.createElement("select");
+    ["black", "replace"].forEach((m) => mode.add(new Option(m, m, false, b.mode === m)));
+    mode.onchange = () => { b.mode = mode.value; drawBoxes(); };
+    const field = document.createElement("select");
+    field.add(new Option("(not a model field)", ""));
+    info.all_fields.forEach((f) => field.add(new Option(f, f, false, b.field === f)));
+    field.onchange = () => { b.field = field.value; drawBoxes(); };
+    row.append(n, mode, field);
+    const t = document.createElement("div"); t.className = "text";
+    if (b.mode === "replace") {
+      const inp = document.createElement("input"); inp.type = "text"; inp.value = b.text; inp.placeholder = "fake value to print";
+      inp.oninput = () => { b.text = inp.value; };
+      t.appendChild(inp);
+      if (info.fields.includes(b.field)) {
+        const st = document.createElement("input"); st.type = "text"; st.size = 2; st.placeholder = "state"; st.value = b.state || "";
+        st.oninput = () => { b.state = st.value; };
+        st.hidden = !b.field.endsWith("gstin");
+        const fk = document.createElement("button"); fk.textContent = "fake";
+        fk.onclick = async () => {
+          try {
+            const q = new URLSearchParams({field: b.field}); if (st.value) q.set("state", st.value.trim());
+            b.text = (await (await api("/api/fake?" + q)).json()).text; inp.value = b.text;
+          } catch (e) { say(e.message, "err"); }
+        };
+        t.append(st, fk);
+      }
+    }
+    const del = document.createElement("button"); del.textContent = "remove";
+    del.onclick = () => { boxes.splice(i, 1); drawBoxes(); };
+    t.appendChild(del);
+    row.appendChild(t);
+    list.appendChild(row);
+  });
+}
+
+$("preview").onclick = async () => {
+  if (!file) return say("Open a photo first.", "err");
+  await showPreview(boxes);
+  $("back").hidden = false; drawBoxes();
+};
+$("back").onclick = async () => { await showPreview([]); $("back").hidden = true; drawBoxes(); };
+
+$("save").onclick = async () => {
+  if (!file) return say("Open a photo first.", "err");
+  const fd = new FormData();
+  fd.append("file", file); fd.append("filename", file.name); fd.append("boxes", JSON.stringify(boxes));
+  fd.append("id", $("docid").value.trim()); fd.append("capture", $("capture").value);
+  try {
+    const d = await (await api("/api/save", {method: "POST", body: fd})).json();
+    say(`Saved ${d.image}. Now complete its label: ${info.out}/drafts/${d.id}.json, then run make real-labels.`, "ok");
+    $("docid").value = "";
+    await loadInfo();
+  } catch (e) { say(e.message, "err"); }
+};
+
+loadInfo();
+</script>
+</body>
+</html>

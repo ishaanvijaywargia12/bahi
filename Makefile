@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: test data gallery baseline train eval-lora quantize eval-quant review app
+.PHONY: test data gallery baseline train eval-lora quantize eval-quant review app redact real-labels eval-real
 test:            ## unit tests
 	$(PY) -m pytest -q
 data:            ## synthetic dataset -> data/synth (resumable)
@@ -32,3 +32,11 @@ review:          ## check -> one constrained re-ask -> flag, on the quantized mo
 	done
 app:             ## the offline web app on http://127.0.0.1:8000 (MODEL=q4 for the smaller model)
 	$(PY) -m bahi.app.server --model $(or $(MODEL),q8)
+redact:          ## redaction tool for real invoice photos on http://127.0.0.1:8001 -> data/real/real/
+	$(PY) -m bahi.tools.redact
+real-labels:     ## check hand-completed drafts, build data/real/real/labels.jsonl
+	$(PY) scripts/real_set.py
+eval-real:       ## Q8_0 (first pass, then check -> re-ask -> flag) on the real-photo test set
+	$(PY) scripts/real_set.py
+	$(PY) scripts/evaluate.py --name gguf-Q8_0 --gguf models/gguf/bahi-lora-r16-Q8_0.gguf --data data/real --split real
+	$(PY) scripts/eval_review.py --name gguf-Q8_0 --gguf models/gguf/bahi-lora-r16-Q8_0.gguf --data data/real --split real --variant mask --today $$(date +%F)
