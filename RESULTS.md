@@ -369,3 +369,6 @@ Problems found and fixed during that check:
   and the browser's file picker can't be driven by my tools.
 - No real (non-synthetic) invoices have been through the app (M7).
 - HEIC photos from iPhones are rejected with a clear message rather than converted.
+- Cleanup was exercised for real only partly. Deleting leftover page images at the next start was checked: 1 image
+  left by a stopped app was gone after restart. Stopping a llama-server orphaned by `kill -9` of the app is covered
+  only by the unit test of the pid check; the full kill → restart sequence wasn't run.
