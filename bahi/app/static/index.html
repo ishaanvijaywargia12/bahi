@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bahi: GST invoices to spreadsheet, offline</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">ब</span>
+      <div>
+        <h1>Bahi</h1>
+        <p class="sub">GST invoices → spreadsheet. Nothing leaves this computer.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="model" class="badge" title="The model runs on this Mac through llama.cpp"></span>
+      <label class="kind">Export as
+        <select id="kind">
+          <option value="purchase">Purchase register (GSTR-2B layout)</option>
+          <option value="sales">Sales (GSTR-1 B2B layout)</option>
+        </select>
+      </label>
+      <button id="export-xlsx" class="btn primary">Excel</button>
+      <button id="export-csv" class="btn">CSV</button>
+      <button id="clear" class="btn ghost" title="Forget all invoices and delete their images from disk">Clear all</button>
+    </div>
+  </header>
+
+  <div id="offline" class="offline" hidden role="status">Can't reach Bahi on this computer. Is it still running?
+    Start it with <code>make app</code>; this page will reconnect by itself.</div>
+  <main class="layout">
+    <aside class="side">
+      <label id="drop" class="drop" tabindex="0">
+        <input id="file" type="file" multiple accept="image/*,.pdf" hidden>
+        <strong>Drop invoices here</strong>
+        <span>or click to choose · JPG, PNG, PDF (first page)</span>
+      </label>
+      <div class="summary" id="summary"></div>
+      <ul id="list" class="list" aria-label="Invoices"></ul>
+    </aside>
+
+    <section id="detail" class="detail">
+      <div class="empty">
+        <h2>How it works</h2>
+        <ol>
+          <li>Drop photos or scans of GST invoices on the left.</li>
+          <li>A model on this Mac reads each one (about 5 seconds a page). GST rules are checked, and
+              fields that fail are re-read once.</li>
+          <li>Anything still doubtful is <mark>highlighted</mark> with the reason. Fix it, then mark the invoice reviewed.</li>
+          <li>Export to Excel or CSV in the GST portal's layout.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <template id="tpl-detail">
+    <div class="doc">
+      <div class="pane image-pane">
+        <div class="image-bar">
+          <span class="fname"></span>
+          <button class="btn small zoom" title="Zoom">Zoom</button>
+        </div>
+        <div class="image-wrap"><img alt="Invoice page"></div>
+      </div>
+      <form class="pane form-pane" autocomplete="off">
+        <div class="status-line"></div>
+        <fieldset class="grid">
+          <legend>Seller and buyer</legend>
+          <label data-field="seller_name">Seller name<input name="seller_name"></label>
+          <label data-field="seller_gstin">Seller GSTIN<input name="seller_gstin" class="mono" maxlength="15"></label>
+          <label data-field="buyer_name">Buyer name<input name="buyer_name"></label>
+          <label data-field="buyer_gstin">Buyer GSTIN<input name="buyer_gstin" class="mono" maxlength="15"></label>
+        </fieldset>
+        <fieldset class="grid">
+          <legend>Invoice</legend>
+          <label data-field="invoice_number">Invoice number<input name="invoice_number"></label>
+          <label data-field="invoice_date">Date<input name="invoice_date" type="date"></label>
+          <label data-field="place_of_supply" class="wide">Place of supply<select name="place_of_supply"></select></label>
+        </fieldset>
+        <fieldset data-field="items">
+          <legend>Line items</legend>
+          <div class="table-wrap">
+            <table class="items">
+              <thead><tr><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate ₹</th><th>GST %</th><th>Taxable ₹</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn small add-item">+ Add item</button>
+        </fieldset>
+        <fieldset class="grid totals">
+          <legend>Totals</legend>
+          <label data-field="taxable_total">Taxable total ₹<input name="taxable_total" inputmode="decimal"></label>
+          <label data-field="cgst">CGST ₹<input name="cgst" inputmode="decimal"></label>
+          <label data-field="sgst">SGST ₹<input name="sgst" inputmode="decimal"></label>
+          <label data-field="igst">IGST ₹<input name="igst" inputmode="decimal"></label>
+          <label data-field="round_off">Round-off ₹<input name="round_off" inputmode="decimal"></label>
+          <label data-field="grand_total">Grand total ₹<input name="grand_total" inputmode="decimal"></label>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="btn">Save and re-check</button>
+          <button type="button" class="btn primary mark">Mark reviewed</button>
+          <button type="button" class="btn ghost delete">Remove</button>
+        </div>
+        <details class="raw">
+          <summary>What the model first read</summary>
+          <pre></pre>
+        </details>
+      </form>
+    </div>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

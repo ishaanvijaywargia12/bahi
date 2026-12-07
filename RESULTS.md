@@ -304,4 +304,68 @@ the seller and buyer are different registrations, so `checks.py` now has a `gsti
 `val` is unchanged (so it would not have changed the design), and Q8_0 `test_unseen` goes from 6 % to 4 % silent errors
 (0.92 → 0.95 unflagged accuracy). Nothing else changes. The table above shows the numbers from before this fix, since
 the fix was found by looking at `test`.
-Raw: `runs/review/<model>-mask{,-before-distinct-check}/<split>/`.
+
+### A wording change made while building the app (M6), re-measured 2026-12-07
+The GSTIN check used to say *"checksum mismatch (last char should be 7)"*. In the app this invites the user to change
+the last character until the checksum passes, but the misread is usually elsewhere (in `test_00000` it is the 6th
+character, `L` for `T`). That "fix" would turn a caught error into a valid-looking wrong GSTIN. The same text also went
+into the model's re-ask prompt. It now says *"fails the checksum, so at least one character is misread (look for O/0,
+I/1, S/5, B/8)"*. Re-running everything with the current code: `test` and `test_unseen` are unchanged for both models
+(Q8_0: 0.72 / 0.72 whole-invoice, 8 % / 4 % silent errors, 0 false alarms). On `val`, one fewer invoice is fixed:
+0.78 instead of 0.79.
+
+Raw: `runs/review/<model>-mask{,-before-distinct-check,-old-checksum-msg}/<split>/`.
+
+## M6: Local web app, built 2026-12-07
+
+`make app` → http://127.0.0.1:8000 (`MODEL=q4 make app` for the smaller model). FastAPI + one plain HTML/JS page, no CDN
+and no external requests, so it works with Wi-Fi off.
+
+**Flow:** drop JPG/PNG/PDF files (PDF: first page, with a warning if there are more; phone-photo EXIF rotation applied)
+→ a background worker reads each one with the Q8_0 model through llama.cpp → GST checks → one constrained re-ask → flags.
+The review screen shows the page next to an editable form. Flagged fields are highlighted, and each reason is shown once,
+under the first field it involves. "Save and re-check" re-runs the checks on the user's values without calling the
+model. "Mark reviewed" records that a person checked the invoice. "What the model first read" shows the raw first answer.
+
+**Export** (Excel or CSV, UTF-8 with BOM so Excel shows ₹ and Indian names correctly):
+- *Purchase register, GSTR-2B layout* (default): bills a shop **received**, to match against the 2B statement before
+  claiming input tax credit.
+- *Sales, GSTR-1 B2B layout*: bills it **issued**. Invoices without a buyer GSTIN go to a separate B2C sheet.
+- One row per invoice per GST rate, as on the portal. Single-rate invoices use the printed taxes. Multi-rate invoices
+  only print totals, so the split is computed (taxable × rate), adjusted by at most ₹1 so the rows add up exactly to
+  the printed totals, and labelled "computed from rates".
+- Extra columns: *Needs review* (flag reasons; the row is shaded red in Excel), *Reviewed*, *Source file*. A *Line
+  items* sheet lists every item with its HSN/SAC.
+
+**Privacy and safety:**
+- Both the app and its llama.cpp server listen on 127.0.0.1 only.
+- The `Host` header must be localhost, which blocks DNS rebinding.
+- Every request that changes something needs an `X-Bahi: 1` header. Another website can't set it without a CORS
+  pre-flight, which the app never approves, so a page you happen to have open can't upload, edit or delete.
+- Responses are sent `no-store`.
+- Page images live in `data/app/session-*/` (git-ignored) and are deleted on "Clear all", on a clean exit, and, if the
+  app was killed, at its next start.
+- A llama-server left behind by a killed app is stopped at the next start, but only if that pid is still a Bahi
+  llama-server.
+
+**Tested** (`tests/test_app.py`, a fake model, no GPU needed): upload → read → check → re-ask → flags; unreadable
+answers; a crash on one page doesn't stop the queue; edits are re-checked without calling the model; PDF first page and
+multi-page warning; EXIF rotation; unsupported files (text, HEIC, broken PDF) reported, not crashed; the header and Host
+guards; delete / clear remove images from disk; per-rate export rows, portal date formats, B2B/B2C split, tax split
+adding up to the paisa; CSV and Excel downloads.
+
+**Checked by hand in the browser with the real Q8_0 model** (5 synthetic test invoices, one as a PDF): 3.5–5.2 s per
+page, the same flags as in the M5 evaluation, the edit → re-check → all-pass flow, both exports opened with openpyxl.
+Problems found and fixed during that check:
+1. The misleading checksum message (above).
+2. The same tax-regime reason was repeated under 4 fields.
+3. The status text said the model "corrected" fields when only some of them had improved.
+4. The line-item table was too narrow to show rates.
+5. The page stopped polling for good after one failed request. It now shows "Can't reach Bahi" and reconnects.
+6. Page images survived a killed app.
+
+**Not done yet:**
+- Drag-and-drop from Finder was not exercised by hand. Uploads went through the same `/api/docs` endpoint with curl,
+  and the browser's file picker can't be driven by my tools.
+- No real (non-synthetic) invoices have been through the app (M7).
+- HEIC photos from iPhones are rejected with a clear message rather than converted.

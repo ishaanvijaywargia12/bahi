@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: test data gallery baseline train eval-lora quantize eval-quant review
+.PHONY: test data gallery baseline train eval-lora quantize eval-quant review app
 test:            ## unit tests
 	$(PY) -m pytest -q
 data:            ## synthetic dataset -> data/synth (resumable)
@@ -30,3 +30,5 @@ review:          ## check -> one constrained re-ask -> flag, on the quantized mo
 	  $(PY) scripts/eval_review.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test --n 100 --variant mask && \
 	  $(PY) scripts/eval_review.py --name gguf-$$q --gguf models/gguf/bahi-lora-r16-$$q.gguf --split test_unseen --n 50 --variant mask; \
 	done
+app:             ## the offline web app on http://127.0.0.1:8000 (MODEL=q4 for the smaller model)
+	$(PY) -m bahi.app.server --model $(or $(MODEL),q8)

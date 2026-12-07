@@ -66,7 +66,9 @@ def explain(gstin: str | None) -> str | None:
         return f"unknown state code {g[:2]}"
     expected = checksum_char(g[:14])
     if expected != g[14]:
-        return f"checksum mismatch (last char should be {expected})"
+        # Don't say what the last character "should be": the misread is usually elsewhere (O/0, I/1, S/5), and
+        # changing the last character to match would turn a caught error into a valid-looking wrong GSTIN.
+        return "fails the checksum, so at least one character is misread (look for O/0, I/1, S/5, B/8)"
     return None
 
 

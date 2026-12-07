@@ -14,3 +14,7 @@ torch==2.15.0
 torchvision==0.29.2
 transformers==5.26.0
 uvicorn==0.55.0
+cmake==4.5.1  # builds llama.cpp into third_party/ (make quantize)
+sentencepiece==0.2.3  # llama.cpp's GGUF converter imports it
+httpx==0.29.0  # FastAPI test client
+# gguf: installed from third_party/llama.cpp/gguf-py (pinned llama.cpp release b13024) by scripts/quantize.sh
