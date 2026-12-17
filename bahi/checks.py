@@ -7,14 +7,19 @@ Checks never modify values: they only report.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 from bahi import gstin
-from bahi.schema import norm_date, norm_num, norm_state
+from bahi.schema import norm_date, norm_num, norm_state, norm_str
 
 GST_START = date(2017, 7, 1)
+# Rates in force at some point since GST began, including the 40% slab from September 2025.
+GST_RATES = {0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40}
+PLACEHOLDERS = {None, "NONE", "NULL", "N/A", "NA", "NIL", "-", "--", "?", "UNKNOWN"}
+REGISTERED_COMPANY = re.compile(r"\b(PVT|PRIVATE|LTD|LIMITED|LLP)\b")
 TOL = 1.0  # rupees; invoices round per line or per total, so allow ±₹1 on sums
 
 
@@ -31,6 +36,16 @@ def _n(v: Any) -> float:
     return 0.0 if x is None else x
 
 
+def _missing(v: Any) -> bool:
+    return norm_str(v) in PLACEHOLDERS
+
+
+def check_required(inv: dict) -> list[CheckResult]:
+    """Every tax invoice has a seller name and a number. No other check would notice if the model left them out."""
+    return [CheckResult(k, not _missing(inv.get(k)), [k], f"{label} is missing" if _missing(inv.get(k)) else "")
+            for k, label in (("seller_name", "Seller name"), ("invoice_number", "Invoice number"))]
+
+
 def check_gstins(inv: dict) -> list[CheckResult]:
     out = []
     why = gstin.explain(inv.get("seller_gstin"))
@@ -43,15 +58,25 @@ def check_gstins(inv: dict) -> list[CheckResult]:
         same = (inv.get("seller_gstin") or "").upper() == inv["buyer_gstin"].upper()
         out.append(CheckResult("gstins_distinct", not same, ["seller_gstin", "buyer_gstin"],
                                "Seller and buyer have the same GSTIN" if same else ""))
+    elif REGISTERED_COMPANY.search(norm_str(inv.get("buyer_name")) or ""):
+        # Without this, a buyer GSTIN the model missed turns a B2B invoice into a B2C one and nothing notices.
+        out.append(CheckResult("buyer_gstin", False, ["buyer_gstin"], "The buyer is a company but no buyer GSTIN was read"))
     return out
 
 
 def check_items(inv: dict) -> list[CheckResult]:
     out = []
     items = inv.get("items") or []
-    if not items:
+    # Asked to read an empty table, the model answers with one made-up row of zeros.
+    if not any(_n(it.get("taxable_value")) for it in items):
         return [CheckResult("items_present", False, ["items"], "No line items found")]
     for i, it in enumerate(items):
+        if _missing(it.get("description")):
+            out.append(CheckResult(f"item_{i}_description", False, [f"items[{i}].description"],
+                                   f"Item {i + 1}: description missing"))
+        if norm_num(it.get("gst_rate")) not in GST_RATES:
+            out.append(CheckResult(f"item_{i}_gst_rate", False, [f"items[{i}].gst_rate"],
+                                   f"Item {i + 1}: {it.get('gst_rate')!r} is not a GST rate"))
         q, r, tv = norm_num(it.get("qty")), norm_num(it.get("rate")), norm_num(it.get("taxable_value"))
         if None in (q, r, tv):
             out.append(CheckResult(f"item_{i}_math", False, [f"items[{i}]"], f"Item {i + 1}: qty, rate or value missing"))
@@ -111,6 +136,8 @@ def check_totals(inv: dict) -> list[CheckResult]:
                        ["grand_total", "taxable_total", "cgst", "sgst", "igst", "round_off"],
                        "" if abs(parts - gt) <= 0.05 else
                        f"Taxable + taxes + round-off = {parts:.2f}, but grand total is {gt:.2f}")]
+    if gt <= 0:
+        out.append(CheckResult("grand_total_positive", False, ["grand_total"], "Grand total is missing or zero"))
     if abs(ro) >= 1:
         out.append(CheckResult("round_off", False, ["round_off"], f"Round-off {ro:.2f} should be under ₹1"))
     return out
@@ -133,7 +160,7 @@ def check_date(inv: dict, today: date | None = None) -> list[CheckResult]:
 
 
 def run_all(inv: dict, today: date | None = None) -> list[CheckResult]:
-    return (check_gstins(inv) + check_items(inv) + check_tax_regime(inv) + check_tax_amount(inv)
+    return (check_required(inv) + check_gstins(inv) + check_items(inv) + check_tax_regime(inv) + check_tax_amount(inv)
             + check_totals(inv) + check_date(inv, today))
 
 

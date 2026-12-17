@@ -68,8 +68,34 @@ def test_dates():
 
 def test_b2c_without_buyer_gstin_is_fine():
     inv = _inv(False)
-    inv["buyer_gstin"] = None
+    inv["buyer_gstin"], inv["buyer_name"] = None, "Ms. Rao"
     assert not names(inv)
+
+
+def test_company_buyer_without_gstin_is_flagged():
+    inv = _inv(False)
+    inv["buyer_gstin"], inv["buyer_name"] = None, "Ambika Mobiles Pvt. Ltd."
+    assert names(inv) == {"buyer_gstin"}
+
+
+def test_missing_seller_name_or_number_is_flagged():
+    inv = _inv(False)
+    inv["seller_name"], inv["invoice_number"] = " ", "N/A"
+    assert names(inv) == {"seller_name", "invoice_number"}
+
+
+def test_the_row_of_zeros_invented_for_an_empty_table_is_flagged():
+    inv = _inv(False)
+    inv["items"] = [{"description": "None", "hsn": "00", "qty": 0, "rate": 0, "gst_rate": 0, "taxable_value": 0}]
+    inv.update(taxable_total=0, cgst=0, sgst=0, igst=0, round_off=0, grand_total=0)
+    assert names(inv) == {"items_present", "grand_total_positive"}
+
+
+def test_missing_or_impossible_gst_rate_is_flagged():
+    inv = _inv(False)
+    for bad in (None, 17):
+        inv["items"][0]["gst_rate"] = bad
+        assert "item_0_gst_rate" in names(inv)
 
 
 def test_checks_do_not_mutate():

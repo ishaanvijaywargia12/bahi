@@ -133,7 +133,9 @@ def review(image: Image.Image, first: dict | None, extract: Extractor, *, today:
     dt = time.perf_counter() - t0
     answer = extract_json(ex.text) or {}
     candidate = dict(first)
-    candidate.update({k: answer[k] for k in keys if k in answer})  # only the asked keys can change
+    # Only the asked keys can change, and a value can't be dropped: some checks skip empty fields, so an answer of null
+    # for a misread buyer GSTIN would pass them and turn a B2B invoice into an unflagged B2C one.
+    candidate.update({k: answer[k] for k in keys if answer.get(k) is not None})
     failed_new = checks.failures(candidate, today)
     accepted = len(failed_new) < len(failed)
     final, final_failed = (candidate, failed_new) if accepted else (first, failed)

@@ -153,3 +153,10 @@ def test_reasked_place_of_supply_stays_flagged_even_when_checks_pass():
                                      "igst": inv["igst"]}, []), today=TODAY)
     assert r.accepted and not checks.failures(r.pred, TODAY)  # passes every check...
     assert "place_of_supply" in r.flags                        # ...but is still shown to the user
+
+
+def test_reask_cannot_drop_a_buyer_gstin_to_pass_the_checks():
+    inv = next(i for i in (good_invoice(s) for s in range(50)) if i["buyer_gstin"])
+    bad = dict(inv, buyer_gstin=corrupt_gstin(inv["buyer_gstin"]))
+    r = review(IMG, bad, fake_model({"buyer_gstin": None}, []), today=TODAY)
+    assert r.pred["buyer_gstin"] == bad["buyer_gstin"] and "buyer_gstin" in r.flags

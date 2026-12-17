@@ -45,7 +45,9 @@ def invoice(seed=1, **over):
 
 def png_bytes(size=(320, 200)):
     buf = io.BytesIO()
-    Image.new("RGB", size, "white").save(buf, format="PNG")
+    img = Image.new("RGB", size, "white")
+    img.paste("black", (20, 20, size[0] // 2, size[1] // 2))  # not blank: blank pages are refused
+    img.save(buf, format="PNG")
     return buf.getvalue()
 
 
@@ -276,3 +278,36 @@ def test_stale_server_pidfile_never_signals_unrelated_processes(tmp_path):
     pf.write_text("not a number")
     stop_stale_server(pf)
     assert not pf.exists()
+
+
+def test_a_blank_page_is_refused_before_the_model_can_invent_an_invoice(tmp_path):
+    model = FakeModel(invoice())
+    c, eng = client_for(model, tmp_path)
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 1000), "white").save(buf, format="PNG")
+    d = upload(c, data=buf.getvalue())
+    eng.wait_idle()
+    assert d["status"] == "error" and "blank" in d["error"] and model.calls == []
+
+
+def test_an_answer_cut_short_says_there_are_too_many_items(tmp_path):
+    def cut_short(image, prompt, schema):
+        ex = FakeEx('{"seller_name": "A", "items": [')
+        ex.truncated = True
+        return ex
+
+    c, eng = client_for(cut_short, tmp_path)
+    d = upload(c)
+    eng.wait_idle()
+    assert "more line items" in c.get(f"/api/docs/{d['id']}").json()["error"]
+
+
+@pytest.mark.parametrize("bad", [{"items": ["x"]}, {"items": "x"}, {"seller_gstin": 27}, {"buyer_gstin": ["x"]},
+                                 {"grand_total": {"a": 1}}])
+def test_values_of_the_wrong_type_are_flagged_not_a_server_error(tmp_path, bad):
+    c, eng = client_for(FakeModel(invoice()), tmp_path)
+    d = upload(c)
+    eng.wait_idle()
+    r = c.put(f"/api/docs/{d['id']}", json={"values": invoice(**bad)}, headers=H)
+    assert r.status_code == 200
+    assert r.json()["flags"] or bad == {"buyer_gstin": ["x"]}

@@ -77,7 +77,7 @@ def parse_footprint(out: str) -> float | None:
 
 class LlamaServer:
     def __init__(self, model: str | Path, mmproj: str | Path, *, max_pixels: int = DEFAULT_MAX_PIXELS,
-                 ctx: int = 4096, log: str | Path | None = None):
+                 ctx: int = 8192, log: str | Path | None = None):
         self.model, self.mmproj, self.max_pixels = Path(model), Path(mmproj), max_pixels
         self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}"
@@ -119,7 +119,7 @@ class LlamaServer:
     def footprint_gb(self) -> float | None:
         return footprint_gb(self.proc.pid)
 
-    def extract(self, image: Image.Image, *, prompt: str = PROMPT, max_new_tokens: int = 1200,
+    def extract(self, image: Image.Image, *, prompt: str = PROMPT, max_new_tokens: int = 4000,
                 json_schema: dict | None = None) -> Extraction:
         img = fit_pixels(image, self.max_pixels)
         body = json.dumps(build_request(img, prompt, max_new_tokens, json_schema)).encode()
@@ -129,8 +129,10 @@ class LlamaServer:
         with urllib.request.urlopen(req, timeout=600) as r:
             resp = json.loads(r.read())
         dt = time.perf_counter() - t0
-        text = resp["choices"][0]["message"]["content"] or ""
+        choice = resp["choices"][0]
+        text = choice["message"]["content"] or ""
         usage = resp.get("usage", {})
         return Extraction(text=text, parsed=extract_json(text), seconds=dt,
                           prompt_tokens=int(usage.get("prompt_tokens", 0)),
-                          new_tokens=int(usage.get("completion_tokens", 0)), image_size=img.size)
+                          new_tokens=int(usage.get("completion_tokens", 0)), image_size=img.size,
+                          truncated=choice.get("finish_reason") == "length")

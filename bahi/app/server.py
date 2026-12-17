@@ -14,6 +14,8 @@ Serves on http://127.0.0.1:8000 only. Privacy safeguards:
 from __future__ import annotations
 
 import argparse
+import signal
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -133,7 +135,6 @@ def stop_stale_server(pidfile: Path) -> None:
     """If an earlier app instance was killed outright, its llama-server child lives on (holding ~4 GB). Stop it, but
     only if that pid is still a Bahi llama-server: pids get reused, and we must never signal an unrelated process."""
     import os
-    import signal
     import subprocess
 
     try:
@@ -156,6 +157,9 @@ def main() -> None:
     import uvicorn
 
     from bahi.gguf_runtime import LlamaServer
+
+    # Uvicorn shuts down on SIGTERM and then re-raises it. Turned into an exit, the cleanup below still runs.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     model = Path(MODELS[a.model])
     if not model.exists():

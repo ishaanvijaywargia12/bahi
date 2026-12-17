@@ -41,11 +41,20 @@ PROMPT = (
 
 
 def canonical(inv: dict[str, Any]) -> dict[str, Any]:
-    """Return the invoice with keys in the fixed order (unknown keys dropped)."""
-    out = {k: inv.get(k) for k in HEADER_FIELDS}
-    out["items"] = [{k: it.get(k) for k in ITEM_FIELDS} for it in inv.get("items") or []]
-    out.update({k: inv.get(k) for k in TOTAL_FIELDS})
+    """Return the invoice with keys in the fixed order: unknown keys dropped, and values of the wrong type made safe
+    for the checks (a number where text belongs becomes text; a list or object where a value belongs becomes null)."""
+    items = inv.get("items")
+    out = {k: _scalar(k, inv.get(k)) for k in HEADER_FIELDS}
+    out["items"] = [{k: _scalar(k, it.get(k)) for k in ITEM_FIELDS}
+                    for it in (items if isinstance(items, list) else []) if isinstance(it, dict)]
+    out.update({k: _scalar(k, inv.get(k)) for k in TOTAL_FIELDS})
     return out
+
+
+def _scalar(key: str, v: Any) -> Any:
+    if isinstance(v, (dict, list, bool)):
+        return None
+    return str(v) if key in STRING_FIELDS and isinstance(v, (int, float)) else v
 
 
 def to_target(inv: dict[str, Any]) -> str:

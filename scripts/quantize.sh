@@ -3,6 +3,7 @@
 # cmake comes from pip into .venv, llama.cpp is cloned at a pinned release into third_party/ and built with Metal.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+.venv/bin/python -m pip --version >/dev/null 2>&1 || .venv/bin/python -m ensurepip  # `uv venv` leaves pip out
 PY=.venv/bin/python
 TAG=b13024
 ADAPTER=${ADAPTER:-runs/lora-r16/best}

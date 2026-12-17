@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 from typing import Callable
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 from bahi import checks
 from bahi.review import flags_for, review
@@ -56,10 +56,19 @@ def load_first_page(filename: str, data: bytes) -> tuple[Image.Image, int]:
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
+    except Image.DecompressionBombError as e:
+        raise UnsupportedFile(f"{filename}: too many pixels; export it at a lower resolution") from e
     except Exception as e:
         raise UnsupportedFile(f"{filename}: not an image or PDF") from e
     # Phone photos are often stored sideways with an EXIF rotation tag: apply it so the model sees the page upright.
     return ImageOps.exif_transpose(img).convert("RGB"), 1
+
+
+def is_blank(img: Image.Image) -> bool:
+    """True for a page with nothing on it. The model doesn't say so: given a white page, it invents an invoice."""
+    if min(img.size) < 50:
+        return True
+    return ImageStat.Stat(img.convert("L").resize((256, 256), Image.BOX)).stddev[0] < 1.0
 
 
 @dataclass
@@ -106,6 +115,8 @@ class Engine:
         doc = Doc(id=uuid.uuid4().hex[:12], filename=Path(filename).name or "upload")
         try:
             img, doc.pages = load_first_page(filename, data)
+            if is_blank(img):
+                raise UnsupportedFile(f"{doc.filename}: the page looks blank")
             img.save(self.image_path(doc.id), format="PNG")
         except UnsupportedFile as e:
             doc.status, doc.error = "error", str(e)
@@ -128,7 +139,10 @@ class Engine:
             try:
                 img = Image.open(self.image_path(doc_id))
                 t0 = time.perf_counter()
-                first = extract_json(self.extract(img, PROMPT, None).text)
+                ex = self.extract(img, PROMPT, None)
+                if getattr(ex, "truncated", False):
+                    raise ValueError("it has more line items than the model can write out")
+                first = extract_json(ex.text)
                 first = canonical(first) if first else None
                 r = review(img, first, self.extract, today=self.today())
                 with self.lock:

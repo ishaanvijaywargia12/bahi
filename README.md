@@ -2,10 +2,12 @@
 
 Offline extraction of Indian GST invoices: a 2B-parameter vision-language model (Qwen3-VL-2B), fine-tuned with
 LoRA and quantized to run on a laptop, reads a photo or scan of a bill and fills a GST-ready spreadsheet. GST rules
-check every answer, and anything doubtful is flagged for a person instead of being silently "fixed".
+check every answer, and whatever fails them is flagged for a person instead of being silently "fixed". On synthetic
+test invoices, 8% were still wrong with nothing flagged.
 
+[![ci](https://github.com/ishaanvijaywargia12/bahi/actions/workflows/ci.yml/badge.svg)](https://github.com/ishaanvijaywargia12/bahi/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11-blue) ![PyTorch](https://img.shields.io/badge/PyTorch-MPS-orange)
-![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF-informational) ![tests](https://img.shields.io/badge/tests-442%20pytest-informational)
+![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF-informational) ![tests](https://img.shields.io/badge/tests-454%20pytest-informational)
 
 > **Read this first: every number below is on held-out SYNTHETIC invoices** (`test`, n = 100, layouts seen in
 > training; `test_unseen`, n = 50, a layout never seen in training). Tooling to redact and score real invoice photos
@@ -17,8 +19,8 @@ check every answer, and anything doubtful is flagged for a person instead of bei
 - **Whole-invoice accuracy 3% to 69%** after LoRA fine-tuning (every header field, total and line item right), and
   **4% to 70% on the unseen layout**.
 - **GST-rule pass rate 5% to 76%**, training 0.8% of the parameters in 3.5 h of compute on an Apple-silicon laptop.
-- **8-bit GGUF via llama.cpp: 4.3 to 2.7 GB on disk, 7.3 to 4.6 s per page (1.6x faster)**, within 2 points of
-  full-precision accuracy.
+- **8-bit GGUF via llama.cpp: 4.3 to 2.7 GB on disk, 7.3 to 4.6 s per page**, within 2 points of full-precision
+  accuracy. Of that 1.6x, quantizing gives 1.4x (6.4 to 4.6 s inside llama.cpp) and changing runtime gives the rest.
 - **Check, then one grammar-constrained re-ask: fixed 5 of 33 wrong invoices, broke none, 0 false alarms**;
   90% of the invoices it leaves unflagged are entirely correct.
 
@@ -141,7 +143,7 @@ What the failure analysis found (every failing invoice inspected, details in [RE
 ## Quickstart
 
 Built and measured on an Apple-silicon Mac: training and the PyTorch path use MPS (CPU fallback only), and
-`make quantize` builds llama.cpp with Metal. Needs Python 3.11. The base model is downloaded from Hugging Face on first use; after that, inference runs offline.
+`make quantize` builds llama.cpp with Metal. Needs a Mac with Apple silicon, Python 3.11, git and [uv](https://docs.astral.sh/uv/). The base model is downloaded from Hugging Face on first use; after that, inference runs offline.
 
 ```bash
 uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -r requirements.txt
@@ -178,7 +180,7 @@ No API keys or environment variables are required.
 make test   # .venv/bin/python -m pytest -q
 ```
 
-442 tests pass in about 35 s on an M5 Pro (run 2026-12-09). They cover the GSTIN checksum, the generator, GST
+454 tests pass in about 35 s on an M5 Pro (run 2026-12-17). They cover the GSTIN checksum, the generator, GST
 checks, metrics, the training loop, the llama.cpp runtime, the re-ask policy, the app (with a fake model, no GPU)
 including its localhost guards and exports, and the redaction tool. No test loads model weights; the training
 tests use the cached Qwen processor and skip if it is not downloaded.
@@ -198,13 +200,19 @@ tests use the cached Qwen processor and skip if it is not downloaded.
 
 - **No real-photo numbers.** All accuracy, trust and failure figures come from synthetic invoices. Real bills add
   handwriting, faded thermal paper, stamps, folds, multi-page bills and layouts unlike the 6 templates.
+- **What the checks can't see.** Changing one digit at a time in the 450 correct test labels: GSTIN errors are caught
+  100% of the time, totals 96%, item values 77%, item rates 63%, dates 54%, and HSN codes and invoice numbers 0%.
+- **The checks know only what the generator prints.** A correct bill with a discount, cess or freight line fails them,
+  and "unseen layout" means a new layout with the same 97 item descriptions, not new vocabulary.
+- **Long bills.** Training stops at 8 items. Clean renders with 25 items came back complete; at 35 and 45 every row came
+  back but some values were wrong, and the checks flagged them.
 - **Small test sets** (100 and 50): each invoice is 1 or 2 points, so differences of a few points are noise.
   Latency is n = 10 on one machine in one sitting.
 - **Known generator bug** ("Cash" printed vs `null` labelled) costs about 4 points on `test`; it should be fixed
   before any retrain.
 - First page of a PDF only; HEIC photos are rejected rather than converted. Drag-and-drop from Finder was not
   tested by hand (uploads were tested through the same API endpoint).
-- Built and measured only on Apple silicon; no CI has run.
+- Built and measured only on Apple silicon. CI runs the tests on macOS, without the model weights.
 
 ## Repository layout
 

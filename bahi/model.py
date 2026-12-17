@@ -61,6 +61,7 @@ class Extraction:
     prompt_tokens: int
     new_tokens: int
     image_size: tuple[int, int]
+    truncated: bool = False  # ran out of tokens before finishing
 
 
 @torch.inference_mode()
