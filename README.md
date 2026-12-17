@@ -212,7 +212,8 @@ tests use the cached Qwen processor and skip if it is not downloaded.
   before any retrain.
 - First page of a PDF only; HEIC photos are rejected rather than converted. Drag-and-drop from Finder was not
   tested by hand (uploads were tested through the same API endpoint).
-- Built and measured only on Apple silicon. CI runs the tests on macOS, without the model weights.
+- Built and measured only on Apple silicon. CI runs on Linux, so it skips 11 tests: 8 that draw
+  invoices with macOS fonts and 3 that need the model files. `make test` on a Mac runs the font tests.
 
 ## Repository layout
 

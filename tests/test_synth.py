@@ -1,6 +1,7 @@
 import json
 import random
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -8,9 +9,10 @@ from bahi import checks
 from bahi.schema import ITEM_FIELDS, HEADER_FIELDS, TOTAL_FIELDS, extract_json, to_target
 from bahi.synth.build import make_sample
 from bahi.synth.content import amount_in_words, inr, make_invoice
-from bahi.synth.render import TEMPLATES
+from bahi.synth.render import SYS, TEMPLATES
 
 FAR_FUTURE = date(2100, 1, 1)
+needs_mac_fonts = pytest.mark.skipif(not Path(SYS).exists(), reason="draws invoices with macOS fonts")
 
 
 @pytest.mark.parametrize("seed", range(300))
@@ -46,12 +48,14 @@ def test_target_round_trips_through_json_extraction():
     assert all(list(it) == ITEM_FIELDS for it in json.loads(s)["items"])
 
 
+@needs_mac_fonts
 def test_generation_is_deterministic():
     a = make_sample(42, "test")
     b = make_sample(42, "test")
     assert a[1] == b[1] and a[2] == b[2] and a[0].tobytes() == b[0].tobytes()
 
 
+@needs_mac_fonts
 @pytest.mark.parametrize("template", TEMPLATES)
 def test_every_template_renders(template):
     img, target, t, mode = make_sample(5, "x", template=template)
@@ -59,6 +63,7 @@ def test_every_template_renders(template):
     assert target["items"]
 
 
+@needs_mac_fonts
 def test_unseen_template_only_in_test_unseen():
     from bahi.synth.render import UNSEEN_TEMPLATE
     for i in range(60):
